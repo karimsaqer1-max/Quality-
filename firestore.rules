@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    // Replace with the manager email (lowercase), same as config.js
+    function isMgr() { return signedIn() && request.auth.token.email == 'karimsaqer1@gmail.com'; }
+    function isMember() { return signedIn() && exists(/databases/$(database)/documents/approved/$(request.auth.uid)); }
+    match /approved/{uid} {
+      allow read: if isMgr() || (signedIn() && request.auth.uid == uid);
+      allow write: if isMgr();
+    }
+    match /requests/{uid} {
+      allow read: if isMgr() || (signedIn() && request.auth.uid == uid);
+      allow create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if isMgr();
+    }
+    match /settings/{d} { allow read: if isMember() || isMgr(); allow write: if isMgr(); }
+    match /notes/{id} { allow read, create, update: if isMember() || isMgr(); allow delete: if isMgr(); }
+    match /recv/{id} { allow read, create, update: if isMember() || isMgr(); allow delete: if isMgr(); }
+  }
+}
