@@ -106,7 +106,7 @@ const inR=n=>(!f.from||n.date>=f.from)&&(!f.to||n.date<=f.to);
 function deptChips(){return '<div class="chips">'+Object.keys(D).map(k=>'<label class="chip" style="margin:0"><input type="checkbox" name="dp" value="'+k+'">'+dn(k)+'</label>').join('')+'</div>'}
 function radios(name,keys,labels,def){return '<div class="chips">'+keys.map((k,i)=>'<label class="chip'+(k===def?' on':'')+'" style="margin:0"><input type="radio" name="'+name+'" value="'+k+'"'+(k===def?' checked':'')+'>'+labels[i]+'</label>').join('')+'</div>'}
 function head(){return '<header><div class="top">'+logo+'<div><h1><span id="ht">'+e(s.hotel||'Hotel')+'</span> — Quality Inspection</h1><div class="sub">'+new Date().toLocaleDateString(ar()?'ar-EG':'en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</div></div><button class="lang" onclick="s.lang=ar()?\'en\':\'ar\';save();R()">'+t('lg')+'</button></div>'+
-'<label class="hotel"><span>'+t('hotel')+'</span><input id="hn" value="'+e(s.hotel)+'" placeholder="'+t('hph')+'" oninput="hotelSet(this.value)"'+(ADM?'':' disabled')+'></label><div class="who">'+e(ME?(ME.name||ME.email||''):'')+' · '+t(ADM?'mgr':'role')+(ME?' · <a href="#" style="color:#fff" onclick="AU.signOut().then(()=>location.reload());return false">'+t('so')+'</a>':'')+'</div></header>'}
+'<label class="hotel"><span>'+t('hotel')+'</span><input id="hn" value="'+e(s.hotel)+'" placeholder="'+t('hph')+'" oninput="hotelSet(this.value)"'+(ADM?'':' disabled')+'></label><div class="who">'+e(ME?(ME.name||ME.email||''):'')+' · '+t(ADM?'mgr':'role')+(ME?' · <a href="#" style="color:#fff" onclick="AU.signOut().then(()=>location.reload());return false">'+t('so')+'</a>':'')+' · v3</div></header>'}
 function nav(){return '<nav>'+['home','insp','chk','rep','recv'].concat(ADM?['team']:[]).map(k=>'<button class="'+(tab===k?'on':'')+'" onclick="tab=\''+k+'\';R()">'+icons[k]+t(k)+(k==='team'&&reqs.length?' ('+reqs.length+')':'')+'</button>').join('')+'</nav>'}
 function home(){const n=s.notes,c={closed:0,open:0,purch:0};n.forEach(x=>c[x.st]++);const p=n.length?Math.round(c.closed/n.length*100):0;
  const dc={};n.forEach(x=>x.dp.forEach(d=>dc[d]=(dc[d]||0)+1));const mx=Math.max(1,...Object.values(dc));
@@ -228,7 +228,7 @@ AU.onAuthStateChanged(async u=>{if(!u){ME=null;gate='auth';return R()}
  DB.doc('requests/'+ME.id).onSnapshot(x=>{reqSt=x.exists;calc()},()=>{});
  DB.doc('approved/'+ME.id).onSnapshot(x=>{gotA=true;apSt=x.exists;calc()},()=>{gate='nov';R()});R()}catch(_){gate='nodb';R()}});
 R();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 </script>
 </body>
 </html>
