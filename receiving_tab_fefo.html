@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Quality Inspection</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0fa3b1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eaf6f7;--card:#fff;--ink:#15323d;--mut:#668089;--pri:#0fa3b1;--pri2:#0b7285;--soft:#e4f4f6;--line:#d3e9ec;--ok:#2f9e57;--bad:#d2584f;--buy:#c58a2a;--sh:0 6px 20px rgba(11,114,133,.10);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Tajawal,"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;padding-bottom:108px}
+header{position:relative;overflow:hidden;background:linear-gradient(150deg,var(--pri),var(--pri2));color:#fff;padding:18px 16px 22px;border-radius:0 0 30px 30px}
+main{padding:16px 14px}
+.card{background:var(--card);border-radius:20px;padding:18px;margin-bottom:16px;box-shadow:var(--sh)}
+h2{font-size:17px;margin:0 0 12px;font-weight:700}
+label{display:block;font-size:14px;font-weight:500;margin:14px 0 6px;color:var(--mut)}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--soft);border:1.5px solid var(--line);border-radius:14px;padding:13px 14px}
+textarea{min-height:92px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;background:var(--soft);border:1.5px solid var(--line);border-radius:999px;padding:9px 14px;font-size:14px;cursor:pointer;color:var(--ink);margin:0}
+.chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;border:0;border-radius:14px;padding:14px 22px;font:inherit;font-size:16px;font-weight:700;margin-top:18px;cursor:pointer}
+.btn.alt{background:var(--soft);color:var(--ink);border:1.5px solid var(--line);margin-top:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+.note{border-top:1px solid var(--line);padding:15px 0}.note:first-child{border:0}
+.note img,.thumbs img{cursor:zoom-in}
+.note img{width:100%;border-radius:14px;margin-bottom:10px;max-height:340px;object-fit:cover}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.thumbs img{width:66px;height:66px;object-fit:cover;border-radius:10px}
+.tag{display:inline-block;padding:3px 11px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;margin-inline-start:6px}
+.tag.closed{background:var(--ok)}.tag.open{background:var(--bad)}.tag.purch{background:var(--buy)}
+.meta{font-size:13px;color:var(--mut);margin-top:4px;line-height:1.6}
+.del{background:none;border:0;color:var(--bad);font:inherit;font-size:13px;font-weight:700;padding:8px 0;cursor:pointer}
+.empty{text-align:center;color:var(--mut);padding:26px 0}.empty:before{content:"📭";display:block;font-size:30px;margin-bottom:6px}
+#toast{position:fixed;left:50%;bottom:112px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 20px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="toast"></div>
+<script>
+const L={
+  rcv:['الاستلام','Goods receiving'],co:['اسم الشركة','Supplier'],prod:['المنتج','Product'],
+  rej:['أسباب الرفض','Rejection reasons'],sig:['التوقيع','Signature'],sigph:['اكتب الاسم الكامل كتوقيع','Type full name as signature'],
+  savr:['حفظ الاستلام','Save receiving'],rlog:['سجل الاستلام','Receiving log'],needr:['اكتب اسم الشركة والمنتج','Add supplier and product'],
+  saved:['تم الحفظ','Saved'],del:['حذف','Delete'],cdel:['حذف نهائي؟','Delete permanently?'],empty:['لا توجد سجلات','No records yet'],
+  ph:['صورة','Photo'],from:['من تاريخ','From'],to:['إلى تاريخ','To'],today:['اليوم','Today'],clr:['مسح التواريخ','Clear dates'],
+  days:['يوم','days'],exp:['تاريخ الصلاحية','Expiry date'],lot:['رقم التشغيلة (Lot)','Lot / Batch'],qty:['الكمية','Qty'],
+  allf:['الكل','All'],exp_red:['أحمر (≤7 أيام / منتهي)','Red (≤7d / expired)'],exp_yel:['أصفر (8–30 يوم)','Yellow (8–30d)'],exp_grn:['أخضر (>30 يوم)','Green (>30d)'],
+  xls:['تحميل Excel','Download Excel (CSV)'],pdf:['طباعة PDF','Print PDF']
+};
+let s={lang:'ar',recv:[]},ADM=true,curH='h1',pendR='',rFilter='all',f={from:'',to:''};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const TODAY=iso(new Date());
+const ar=()=>s.lang==='ar',t=k=>L[k][ar()?0:1];
+const e=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const src=p=>p;
+const inR=r=>(!f.from||r.date>=f.from)&&(!f.to||r.date<=f.to);
+function toast(m){const x=document.getElementById('toast');x.textContent=m;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),2400)}
+function pick(inp){const file=inp.files[0];if(!file)return;const fr=new FileReader();fr.onload=()=>{pendR=fr.result;const b=document.getElementById('thr');if(b)b.innerHTML='<img src="'+pendR+'" alt="">'};fr.readAsDataURL(file)}
+function dates(){return '<div class="row"><div><label>'+t('from')+'</label><input type="date" value="'+f.from+'" onchange="f.from=this.value;R()"></div><div><label>'+t('to')+'</label><input type="date" value="'+f.to+'" onchange="f.to=this.value;R()"></div></div><div class="row" style="margin-top:10px"><button class="btn alt" onclick="f.from=f.to=TODAY;R()">'+t('today')+'</button><button class="btn alt" onclick="f.from=f.to='';R()">'+t('clr')+'</button></div>'}
+const expDays=d=>{if(!d)return null;return Math.ceil((new Date(d+'T00:00:00')-new Date(TODAY+'T00:00:00'))/864e5)};
+const expBand=d=>{const n=expDays(d);if(n===null||isNaN(n))return 'none';if(n<=7)return 'red';if(n<=30)return 'yel';return 'grn'};
+const expTag=d=>{const n=expDays(d);if(n===null||isNaN(n))return '';const k=n<=7?'open':n<=30?'purch':'closed';const lbl=n<0?(ar()?'منتهي ':'Expired ')+Math.abs(n)+t('days'):(ar()?n+'ي':' '+n+'d');return '<span class="tag '+k+'">'+lbl+'</span>'};
+function delR(id){if(confirm(t('cdel'))){s.recv=s.recv.filter(x=>x.id!==id);R()}}
+function recv(){
+  const base=s.recv.filter(inR).slice().sort((x,y)=>(expDays(x.exp)??9999)-(expDays(y.exp)??9999));
+  const red=base.filter(r=>expBand(r.exp)==='red').length,yel=base.filter(r=>expBand(r.exp)==='yel').length,grn=base.filter(r=>expBand(r.exp)==='grn').length;
+  const a=rFilter==='all'?base:base.filter(r=>expBand(r.exp)===rFilter);
+  return '<div class="card"><h2>'+t('rcv')+'</h2><label>'+t('ph')+'</label><input type="file" accept="image/*" onchange="pick(this)"><div class="thumbs" id="thr"></div><label>'+t('co')+'</label><input id="rc"><label>'+t('prod')+'</label><input id="rp"><div class="row"><div><label>'+t('lot')+'</label><input id="rl"></div><div><label>'+t('qty')+'</label><input id="rq"></div><div><label>'+t('exp')+'</label><input type="date" id="re"></div></div><label>'+t('rej')+'</label><textarea id="rr"></textarea><label>'+t('sig')+'</label><input id="rs" placeholder="'+t('sigph')+'"><button class="btn" onclick="addR()">'+t('savr')+'</button></div>'+
+  '<div class="card"><h2>'+t('rlog')+' ('+a.length+')</h2><div class="chips" style="margin-bottom:10px">'+[['all',t('allf')+' ('+base.length+')'],['red',t('exp_red')+' ('+red+')'],['yel',t('exp_yel')+' ('+yel+')'],['grn',t('exp_grn')+' ('+grn+')']].map(x=>'<button class="chip'+(rFilter===x[0]?' on':'')+'" onclick="rFilter=''+x[0]+'';R()">'+x[1]+'</button>').join('')+'</div><div class="row" style="margin-bottom:8px"><button class="btn alt" onclick="csv()">'+t('xls')+'</button><button class="btn alt" onclick="window.print()">'+t('pdf')+'</button></div>'+dates()+
+  (a.length?a.map(r=>'<div class="note">'+(r.ph?'<img src="'+src(r.ph)+'" alt="">':'')+'<b>'+e(r.co)+' — '+e(r.pr)+'</b>'+(r.exp?expTag(r.exp):'')+'<div class="meta">'+(r.lot?'Lot: '+e(r.lot)+' | ':'')+(r.qty?t('qty')+': '+e(r.qty)+' | ':'')+(r.exp?t('exp')+': '+e(r.exp):'')+'</div><div class="meta">'+e(r.rj)+'</div><div class="meta">'+e(r.sg)+' | '+r.date+'</div>'+(ADM?'<button class="del" onclick="delR('+r.id+')">'+t('del')+'</button>':'')+'</div>').join(''):'<div class="empty">'+t('empty')+'</div>')+'</div>';
+}
+function addR(){
+  const co=document.getElementById('rc').value.trim(),pr=document.getElementById('rp').value.trim();
+  if(!co||!pr)return toast(t('needr'));
+  const rec={id:Date.now(),ph:pendR||'',co,pr,lot:document.getElementById('rl').value.trim(),qty:document.getElementById('rq').value.trim(),exp:document.getElementById('re').value||'',rj:document.getElementById('rr').value.trim(),sg:document.getElementById('rs').value.trim(),date:TODAY,h:curH};
+  s.recv.unshift(rec);pendR='';toast(t('saved'));R();
+  if(window.DB&&DB.doc)DB.doc('recv/'+rec.id).set(rec).catch(()=>{});
+}
+function csv(){
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const rows=[['Date','Supplier','Product','Lot','Qty','Expiry','Rejection reasons','Signature']].concat(s.recv.filter(inR).map(r=>[r.date,r.co,r.pr,r.lot||'',r.qty||'',r.exp||'',r.rj,r.sg]));
+  const txt='﻿'+rows.map(r=>r.map(q).join(',')).join('
+'),b=new Blob([txt],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download='quality_receiving_'+TODAY+'.csv';document.body.appendChild(a);a.click();a.remove();toast(t('saved'));
+}
+function R(){document.getElementById('app').innerHTML='<main>'+recv()+'</main>';}
+R();
+</script>
+</body>
+</html>
