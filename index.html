@@ -1,712 +1,515 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-theme="light">
+<html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quality Inspection — Hotel Quality & Food Safety System</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <style>
-    :root {
-      --navy: #0b2545;
-      --navy-2: #13315c;
-      --teal: #0d9488;
-      --teal-soft: #ccfbf1;
-      --bg: #f1f5f9;
-      --surface: #ffffff;
-      --surface-2: #f8fafc;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --green: #15803d;
-      --yellow: #b45309;
-      --red: #dc2626;
-      --darkred: #7f1d1d;
-      --shadow: 0 8px 24px rgba(11, 37, 69, 0.08);
-    }
-    [data-theme="dark"] {
-      --bg: #07111f;
-      --surface: #0f1d32;
-      --surface-2: #162844;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --border: #233859;
-      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: "Cairo", "Inter", system-ui, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      transition: background .2s, color .2s;
-    }
-    .app { display: flex; min-height: 100vh; }
-    .sidebar {
-      width: 270px;
-      background: linear-gradient(180deg, var(--navy) 0%, var(--navy-2) 100%);
-      color: #fff;
-      padding: 20px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      position: sticky;
-      top: 0;
-      height: 100vh;
-      overflow-y: auto;
-      z-index: 30;
-    }
-    .sidebar.collapsed { width: 78px; }
-    .sidebar.collapsed .label { display: none; }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 10px 16px;
-      border-bottom: 1px solid rgba(255,255,255,.14);
-      margin-bottom: 8px;
-    }
-    .brand-badge {
-      width: 40px; height: 40px; border-radius: 12px;
-      background: var(--teal); display: grid; place-items: center; font-weight: 800;
-      flex-shrink: 0;
-    }
-    .nav-btn {
-      width: 100%; border: 0; background: transparent; color: #e2e8f0;
-      padding: 11px 12px; border-radius: 10px; cursor: pointer;
-      display: flex; align-items: center; gap: 10px; font-family: inherit; font-size: 14px;
-      text-align: start;
-    }
-    .nav-btn:hover, .nav-btn.active { background: rgba(13, 148, 136, .28); color: #fff; font-weight: 700; }
-    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-    .topbar {
-      background: var(--surface); border-bottom: 1px solid var(--border);
-      padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 10px;
-      align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 20;
-    }
-    .search-box {
-      flex: 1; min-width: 220px; max-width: 420px;
-      padding: 9px 14px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--surface-2); color: var(--text); font-family: inherit;
-    }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .btn {
-      border: 1px solid var(--border); background: var(--surface); color: var(--text);
-      padding: 8px 13px; border-radius: 10px; cursor: pointer; font-family: inherit;
-      font-weight: 600; font-size: 13px;
-    }
-    .btn.primary { background: var(--teal); color: #fff; border-color: var(--teal); }
-    .btn.navy { background: var(--navy); color: #fff; border-color: var(--navy); }
-    .content { padding: 20px; max-width: 1440px; width: 100%; margin: 0 auto; }
-    .grid-kpis {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 14px; margin-bottom: 18px;
-    }
-    .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
-      padding: 16px; box-shadow: var(--shadow); margin-bottom: 16px;
-    }
-    .kpi-val { font-size: 28px; font-weight: 800; color: var(--navy); margin-top: 6px; }
-    [data-theme="dark"] .kpi-val { color: var(--teal-soft); }
-    .kpi-lbl { font-size: 12px; color: var(--muted); }
-    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
-    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 700; }
-    input, select, textarea {
-      width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--surface-2); color: var(--text); font-family: inherit;
-    }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: start; }
-    th { background: var(--surface-2); font-weight: 800; }
-    .table-wrap { overflow-x: auto; }
-    .badge { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff; display: inline-block; }
-    .b-green { background: var(--green); }
-    .b-yellow { background: var(--yellow); }
-    .b-red { background: var(--red); }
-    .b-darkred { background: var(--darkred); }
-    .tab { display: none; }
-    .tab.active { display: block; }
-    .refs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .chip { font-size: 11px; padding: 4px 8px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); }
-    @media (max-width: 860px) {
-      .sidebar { position: fixed; right: 0; transform: translateX(100%); transition: transform .25s; }
-      html[dir="ltr"] .sidebar { right: auto; left: 0; transform: translateX(-100%); }
-      .sidebar.open { transform: translateX(0); }
-    }
-  </style>
+<meta charset="utf-8">
+<title>Quality Inspection</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0fa3b1"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Quality"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eaf6f7;--card:#fff;--ink:#15323d;--mut:#668089;--pri:#0fa3b1;--pri2:#0b7285;--soft:#e4f4f6;--line:#d3e9ec;--ok:#2f9e57;--bad:#d2584f;--buy:#c58a2a;--sh:0 6px 20px rgba(11,114,133,.10);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@supports (color:color-mix(in srgb,red,blue)){:root{--bg:color-mix(in srgb,var(--pri) 9%,var(--card));--soft:color-mix(in srgb,var(--pri) 11%,var(--card));--line:color-mix(in srgb,var(--pri) 24%,var(--card))}}
+:root[data-accent="blue"]{--pri:#4a9bd1;--pri2:#2b7bb5}
+:root[data-accent="olive"]{--pri:#6c9a4b;--pri2:#4b7a32}
+:root[data-accent="purple"]{--pri:#8a6fd1;--pri2:#6a4fb5}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1a20;--card:#15272f;--ink:#e4f2f4;--mut:#8aa6ae;--soft:#1b333c;--line:#26444e;--sh:0 6px 20px rgba(0,0,0,.35)}}
+:root[data-theme="dark"]{--bg:#0d1a20;--card:#15272f;--ink:#e4f2f4;--mut:#8aa6ae;--soft:#1b333c;--line:#26444e;--sh:0 6px 20px rgba(0,0,0,.35)}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Tajawal,"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;padding-bottom:108px;-webkit-tap-highlight-color:transparent}
+header{position:relative;overflow:hidden;background:linear-gradient(150deg,var(--pri),var(--pri2));color:#fff;padding:18px 16px 22px;border-radius:0 0 30px 30px;box-shadow:0 8px 24px rgba(43,123,181,.25)}
+header:before,header:after{content:"";position:absolute;border-radius:50%;background:#ffffff14;pointer-events:none}
+header:before{width:190px;height:190px;top:-80px;inset-inline-end:-50px}header:after{width:120px;height:120px;bottom:-55px;inset-inline-start:-30px}
+header>*{position:relative}
+.top{display:flex;align-items:center;gap:12px}.top svg{flex:none}
+h1{font-size:19px;margin:0;line-height:1.3;font-weight:700}.sub{font-size:13px;opacity:.92;margin-top:2px}
+.lang{background:#ffffff2e;border:1px solid #ffffff55;color:#fff;border-radius:20px;padding:7px 13px;font-size:14px;font-family:inherit;cursor:pointer}
+.hotel{margin-top:14px;display:block}.hotel span{font-size:12px;opacity:.92}
+.who{font-size:13px;margin-top:10px;opacity:.95}
+main{padding:16px 14px}main>*{animation:up .28s ease both}@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border-radius:20px;padding:18px;margin-bottom:16px;box-shadow:var(--sh)}
+h2{font-size:17px;margin:0 0 12px;font-weight:700}
+label{display:block;font-size:14px;font-weight:500;margin:14px 0 6px;color:var(--mut)}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--soft);border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--pri);box-shadow:0 0 0 3px rgba(74,155,209,.2)}
+textarea{min-height:92px;resize:vertical}
+.hotel input,.hotel select{margin-top:4px;background:#ffffff26;border-color:#ffffff66;color:#fff;font-size:17px;font-weight:700}
+.hotel input::placeholder{color:#ffffffbb}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;background:var(--soft);border:1.5px solid var(--line);border-radius:999px;padding:9px 14px;font-size:14px;cursor:pointer;transition:all .15s;color:var(--ink);margin:0}
+.chip input{width:auto;margin:0;padding:0;accent-color:var(--pri2)}
+.chip.on{background:var(--pri);border-color:var(--pri);color:#fff}.chip.on input{accent-color:#fff}
+.btn{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;border:0;border-radius:14px;padding:14px 22px;font:inherit;font-size:16px;font-weight:700;margin-top:18px;cursor:pointer;box-shadow:0 6px 14px rgba(43,123,181,.25);transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.btn.alt{background:var(--soft);color:var(--ink);border:1.5px solid var(--line);margin-top:0;box-shadow:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--card);border-radius:16px;padding:13px 8px;text-align:center;font-size:13px;color:var(--mut);box-shadow:var(--sh)}
+.stat b{display:block;font-size:26px;color:var(--ink);margin-top:2px}
+.donut{width:160px;height:160px;border-radius:50%;margin:6px auto 16px;display:grid;place-items:center}
+.donut div{width:114px;height:114px;border-radius:50%;background:var(--card);display:grid;place-items:center;text-align:center;font-size:12px;color:var(--mut)}
+.donut b{display:block;font-size:28px;color:var(--ink)}
+.leg{display:flex;justify-content:space-between;padding:9px 0;font-size:15px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-inline-end:8px}
+.bar{display:flex;align-items:center;gap:10px;margin:11px 0;font-size:14px}.bar i{display:block;height:12px;border-radius:8px;background:linear-gradient(90deg,var(--pri),var(--pri2))}.bar span:first-child{width:112px}
+.cols{display:flex;align-items:flex-end;gap:8px;height:160px}.cols div{flex:1;text-align:center;font-size:12px;color:var(--mut)}.cols i{display:block;border-radius:8px 8px 4px 4px;background:linear-gradient(180deg,var(--pri),var(--pri2));min-height:6px;margin:4px 0}
+.note{border-top:1px solid var(--line);padding:15px 0}.note:first-child{border:0}
+.note img,.thumbs img{cursor:zoom-in}
+.note img{width:100%;border-radius:14px;margin-bottom:10px;max-height:340px;object-fit:cover}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.thumbs img{width:66px;height:66px;object-fit:cover;border-radius:10px}
+.tag{display:inline-block;padding:3px 11px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;margin-inline-start:6px}
+.tag.closed{background:var(--ok)}.tag.open{background:var(--bad)}.tag.purch{background:var(--buy)}
+.meta{font-size:13px;color:var(--mut);margin-top:4px;line-height:1.6}
+.del{background:none;border:0;color:var(--bad);font:inherit;font-size:13px;font-weight:700;padding:8px 0;cursor:pointer}
+nav{position:fixed;inset:auto 10px calc(10px + env(safe-area-inset-bottom,0px)) 10px;background:var(--card);border-radius:24px;box-shadow:0 10px 30px rgba(22,50,74,.22);display:flex;overflow-x:auto;padding:7px;z-index:5;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:1 0 64px;background:none;border:0;color:var(--mut);font:inherit;font-size:11px;padding:7px 2px;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;transition:background .15s}
+nav button.on{background:var(--soft);color:var(--pri2);font-weight:700}
+.fab{position:fixed;inset-inline-start:18px;bottom:106px;width:58px;height:58px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;font-size:32px;line-height:1;box-shadow:0 10px 24px rgba(43,123,181,.4);z-index:6;cursor:pointer}
+.empty{text-align:center;color:var(--mut);padding:26px 0}.empty:before{content:"📭";display:block;font-size:30px;margin-bottom:6px}
+#toast{position:fixed;left:50%;bottom:112px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 20px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90%;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+#toast.show{opacity:1}
+#off{display:none;position:fixed;top:0;left:0;right:0;padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top,0px));background:var(--buy);color:#fff;text-align:center;font-size:13px;z-index:30}
+.lb{position:fixed;inset:0;background:#000d;z-index:40;display:grid;place-items:center}.lb img{max-width:96%;max-height:92%;border-radius:12px}
+.pm{--ink:#000;--mut:#444;--card:#fff;--line:#ccc;background:#fff;color:#000}.pm .noprint{display:none}
+@media print{:root:root:root{--ink:#000;--mut:#444;--card:#fff;--line:#ccc;--bg:#fff}header,nav,.noprint,.fab{display:none}body{padding:0}.card{border:0;padding:0;box-shadow:none}.note{break-inside:avoid}.note img{width:auto;max-height:200px}}
+</style>
 </head>
 <body>
-<div class="app">
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <div class="brand-badge">QI</div>
-      <div class="label">
-        <div style="font-weight:800;font-size:15px">Quality Inspection</div>
-        <div style="font-size:11px;opacity:.8">Hotel & Food Safety</div>
-      </div>
-    </div>
-    <button class="nav-btn active" data-tab="dashboard">📊 <span class="label" data-i18n="nav_dash">لوحة التحكم</span></button>
-    <button class="nav-btn" data-tab="inspections">🛡️ <span class="label" data-i18n="nav_insp">الفحوصات</span></button>
-    <button class="nav-btn" data-tab="findings">⚠️ <span class="label" data-i18n="nav_find">المخالفات و CAPA</span></button>
-    <button class="nav-btn" data-tab="receiving">📦 <span class="label" data-i18n="nav_recv">الاستلام والصلاحية</span></button>
-    <button class="nav-btn" data-tab="users">👥 <span class="label" data-i18n="nav_users">المستخدمون والصلاحيات</span></button>
-    <button class="nav-btn" data-tab="reports">📄 <span class="label" data-i18n="nav_rep">التقارير (PDF / Excel)</span></button>
-    <button class="nav-btn" data-tab="audit">🧾 <span class="label" data-i18n="nav_audit">سجل التدقيق</span></button>
-    <button class="nav-btn" data-tab="firebase">🔥 <span class="label" data-i18n="nav_fb">ربط Firebase</span></button>
-  </aside>
-
-  <div class="main">
-    <header class="topbar">
-      <div style="display:flex;gap:8px;align-items:center;flex:1">
-        <button class="btn" id="menuToggle">☰</button>
-        <input class="search-box" id="globalSearch" placeholder="بحث شامل: رقم مخالفة، تشغيلة، مورد، قسم..." />
-      </div>
-      <div class="actions">
-        <span class="chip" id="fbStatus">🔥 Local Mode</span>
-        <span class="chip" id="notifCount">🔔 0</span>
-        <button class="btn" id="langBtn">EN / AR</button>
-        <button class="btn" id="themeBtn">🌙</button>
-        <button class="btn primary" id="quickPdfBtn">⬇ PDF</button>
-        <button class="btn navy" id="quickExcelBtn">📊 Excel (.xlsx)</button>
-      </div>
-    </header>
-
-    <main class="content" id="reportArea">
-      <!-- DASHBOARD -->
-      <section class="tab active" id="tab-dashboard">
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px">
-            <div>
-              <h2 style="margin:0">Quality Inspection — Executive Dashboard</h2>
-              <div style="color:var(--muted);font-size:13px" id="reportMeta">Timezone: Africa/Cairo • FEFO Active • Non-Destructive Sync</div>
-            </div>
-            <div class="refs">
-              <span class="chip">NFSA</span><span class="chip">ISO 22000</span><span class="chip">FDA / USDA / SFDA</span>
-              <span class="chip">E-CRISTAL</span><span class="chip">Preverisk</span><span class="chip">Travelife / Green Star</span>
-            </div>
-          </div>
-        </div>
-        <div class="grid-kpis" id="kpiGrid"></div>
-        <div class="card">
-          <h3 style="margin-top:0">مراقبة الصلاحية الفورية (Expiry Monitoring — FEFO)</h3>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>المنتج</th><th>التشغيلة</th><th>المورد</th><th>القسم</th><th>الصلاحية</th><th>المتبقي</th><th>الحالة</th><th>إجراء سريع</th></tr>
-              </thead>
-              <tbody id="expiryTableBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- INSPECTIONS -->
-      <section class="tab" id="tab-inspections">
-        <div class="card">
-          <h3 style="margin-top:0">إضافة فحص جديد</h3>
-          <form id="inspectionForm">
-            <div class="row">
-              <div><label>نوع الفحص</label>
-                <select id="inspType">
-                  <option>Food Safety Inspection</option><option>Room Inspection</option><option>Fire Safety Inspection</option>
-                  <option>Pool Check</option><option>Aqua Check</option><option>POSI Check</option>
-                  <option>Legionella Check</option><option>Pest Control Inspection</option><option>Maintenance Inspection</option>
-                  <option>Staff Safety Inspection</option><option>Irrigation Check</option><option>External Audit</option>
-                  <option>General Quality Inspection</option>
-                </select>
-              </div>
-              <div><label>القسم</label><input id="inspDept" value="Main Kitchen" required /></div>
-              <div><label>المفتش</label><input id="inspAuditor" value="Quality Inspector" required /></div>
-              <div><label>نسبة الامتثال %</label><input id="inspScore" type="number" min="0" max="100" value="95" required /></div>
-            </div>
-            <div class="row">
-              <div><label>ملاحظات / صور مرفقة (أسماء أو روابط)</label><input id="inspNotes" placeholder="مثال: حرارة الثلاجة 2C، مرفق صورة" /></div>
-            </div>
-            <button class="btn primary" type="submit">حفظ الفحص</button>
-          </form>
-        </div>
-        <div class="card">
-          <h3 style="margin-top:0">سجل الفحوصات</h3>
-          <div class="table-wrap"><table><thead><tr><th>ID</th><th>النوع</th><th>القسم</th><th>المفتش</th><th>الامتثال</th><th>التاريخ</th></tr></thead><tbody id="inspTableBody"></tbody></table></div>
-        </div>
-      </section>
-
-      <!-- FINDINGS -->
-      <section class="tab" id="tab-findings">
-        <div class="card">
-          <h3 style="margin-top:0">تسجيل مخالفة وإجراء تصحيحي (CAPA)</h3>
-          <form id="findingForm">
-            <div class="row">
-              <div><label>العنوان</label><input id="findTitle" required /></div>
-              <div><label>القسم</label><input id="findDept" value="Stewarding" required /></div>
-              <div><label>الخطورة</label><select id="findSeverity"><option>Critical</option><option>Major</option><option>Minor</option></select></div>
-              <div><label>المسؤول</label><input id="findOwner" value="Dept Head" required /></div>
-              <div><label>تاريخ الإغلاق المستهدف</label><input id="findDue" type="date" required /></div>
-            </div>
-            <div class="row">
-              <div><label>السبب الجذري (Root Cause)</label><input id="findRoot" /></div>
-              <div><label>الإجراء التصحيحي (Corrective Action)</label><input id="findAction" /></div>
-            </div>
-            <button class="btn primary" type="submit">إضافة المخالفة</button>
-          </form>
-        </div>
-        <div class="card">
-          <div class="table-wrap"><table><thead><tr><th>ID</th><th>العنوان</th><th>القسم</th><th>الخطورة</th><th>المسؤول</th><th>الاستحقاق</th><th>الحالة</th><th>تحديث</th></tr></thead><tbody id="findTableBody"></tbody></table></div>
-        </div>
-      </section>
-
-      <!-- RECEIVING -->
-      <section class="tab" id="tab-receiving">
-        <div class="card">
-          <h3 style="margin-top:0">تسجيل استلام تشغيلة جديدة (Batch Traceability)</h3>
-          <form id="receivingForm">
-            <div class="row">
-              <div><label>اسم المنتج</label><input id="recvProduct" required /></div>
-              <div><label>رقم التشغيلة (Batch)</label><input id="recvBatch" required /></div>
-              <div><label>المورد</label><input id="recvSupplier" required /></div>
-              <div><label>القسم / المخزن</label><input id="recvDept" value="Central Store" required /></div>
-              <div><label>الكمية</label><input id="recvQty" type="number" step="0.1" value="10" required /></div>
-              <div><label>تاريخ الانتهاء</label><input id="recvExpiry" type="date" required /></div>
-            </div>
-            <button class="btn primary" type="submit">حفظ التشغيلة</button>
-          </form>
-        </div>
-        <div class="card">
-          <div class="table-wrap"><table><thead><tr><th>المنتج</th><th>التشغيلة</th><th>المورد</th><th>الكمية</th><th>الانتهاء</th><th>المتبقي</th><th>الحالة</th></tr></thead><tbody id="recvTableBody"></tbody></table></div>
-        </div>
-      </section>
-
-      <!-- USERS -->
-      <section class="tab" id="tab-users">
-        <div class="card">
-          <h3 style="margin-top:0">إضافة مستخدم / مفتش جديد</h3>
-          <form id="userForm">
-            <div class="row">
-              <div><label>الاسم</label><input id="usrName" required /></div>
-              <div><label>البريد الإلكتروني</label><input id="usrEmail" type="email" required /></div>
-              <div><label>الدور (RBAC)</label>
-                <select id="usrRole">
-                  <option>SUPER_ADMIN</option><option>QUALITY_MANAGER</option><option>INSPECTOR</option>
-                  <option>DEPARTMENT_HEAD</option><option>VIEWER</option>
-                </select>
-              </div>
-              <div><label>القسم</label><input id="usrDept" value="All" required /></div>
-            </div>
-            <button class="btn primary" type="submit">إضافة المستخدم</button>
-          </form>
-        </div>
-        <div class="card">
-          <div class="table-wrap"><table><thead><tr><th>الاسم</th><th>البريد</th><th>الدور</th><th>القسم</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="usersTableBody"></tbody></table></div>
-        </div>
-      </section>
-
-      <!-- REPORTS -->
-      <section class="tab" id="tab-reports">
-        <div class="card">
-          <h3 style="margin-top:0">مركز التقارير التنفيذية (نفس البيانات المفلترة لـ PDF و Excel)</h3>
-          <div class="row">
-            <div><label>تصفية بالقسم</label><input id="repDeptFilter" placeholder="الكل أو اسم القسم" /></div>
-            <div><label>اسم الفندق / المرجع</label><input id="repHotel" value="Grand Hotel Quality Assurance" /></div>
-          </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <button class="btn primary" id="downloadPdfBtn">⬇ تحميل تقرير PDF مباشر</button>
-            <button class="btn navy" id="downloadXlsxBtn">📊 تحميل مصنف Excel (.xlsx — 10 أوراق)</button>
-          </div>
-          <div id="reportArchive" style="margin-top:14px;font-size:13px;color:var(--muted)"></div>
-        </div>
-      </section>
-
-      <!-- AUDIT -->
-      <section class="tab" id="tab-audit">
-        <div class="card">
-          <h3 style="margin-top:0">سجل التدقيق والنشاط (Protected Audit Trail)</h3>
-          <div class="table-wrap"><table><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>الوحدة</th><th>التفاصيل</th></tr></thead><tbody id="auditTableBody"></tbody></table></div>
-        </div>
-      </section>
-
-      <!-- FIREBASE -->
-      <section class="tab" id="tab-firebase">
-        <div class="card">
-          <h3 style="margin-top:0">إعدادات Firebase Auth + Firestore (الحفاظ على البيانات الحالية)</h3>
-          <p style="color:var(--muted);font-size:13px">لا يتم حذف أي مجموعات أو سجلات حالية. أدخل إعدادات Firebase الخاصة بمشروعك ثم سجل الدخول لمزامنة الفحوصات والمخالفات والاستلام والمستخدمين وسجل التدقيق.</p>
-          <textarea id="fbConfigInput" rows="6" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","appId":"..."}'></textarea>
-          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn primary" id="saveFbBtn">حفظ وتفعيل Firebase</button>
-            <button class="btn navy" id="syncNowBtn">مزامنة الآن</button>
-          </div>
-          <div class="row" style="margin-top:14px">
-            <div><label>البريد الإلكتروني لتسجيل الدخول</label><input id="fbEmail" type="email" placeholder="admin@hotel.com" /></div>
-            <div><label>كلمة المرور</label><input id="fbPass" type="password" placeholder="••••••••" /></div>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn primary" id="fbLoginBtn">تسجيل الدخول</button>
-            <button class="btn" id="fbLogoutBtn">تسجيل الخروج</button>
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
-</div>
-
+<div id="off"></div><div id="app"></div><div id="toast"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script src="config.js"></script>
 <script>
-const TZ = "Africa/Cairo";
-const STORAGE_KEY = "qi_enterprise_v2";
-let db = null;
-let auth = null;
+const L={home:['الرئيسية','Home'],insp:['التفتيش','Inspection'],rep:['التقرير الشهري','Monthly report'],recv:['الاستلام','Receiving'],
+hotel:['اسم الفندق','Hotel name'],hph:['اكتب اسم الفندق هنا','Type the hotel name here'],role:['مفتش','Inspector'],
+ov:['نظرة عامة','Overview'],cr:['نسبة الإغلاق','Closure rate'],closed:['مغلق','Closed'],open:['غير مغلق','Open'],purch:['مشتريات','Purchasing'],total:['الإجمالي','Total'],
+bydept:['الملاحظات حسب القسم','Notes by department'],last6:['آخر 6 شهور','Last 6 months'],
+addn:['إضافة ملاحظة','Add a note'],photos:['الصور (حتى 5)','Photos (up to 5)'],desc:['وصف الملاحظة','Observation'],loc:['المكان','Location'],dept:['القسم المسؤول','Responsible department'],
+date:['تاريخ الملاحظة','Date'],ca:['الإجراء التصحيحي','Corrective action'],rpt:['هل الملاحظة مكررة؟','Repeated finding?'],yes:['نعم','Yes'],no:['لا','No'],savn:['حفظ الملاحظة','Save note'],
+from:['من تاريخ','From'],to:['إلى تاريخ','To'],today:['اليوم','Today'],clr:['مسح التواريخ','Clear dates'],cnt:['عدد الملاحظات','Notes'],
+xls:['تحميل Excel','Download Excel (CSV)'],pdf:['طباعة PDF','Print PDF'],nts:['الملاحظات','Notes'],srch:['بحث في الملاحظات','Search notes'],allst:['كل الحالات','All statuses'],alld:['كل الأقسام','All departments'],
+empty:['لا توجد سجلات','No records yet'],del:['حذف','Delete'],
+rcv:['الاستلام','Goods receiving'],co:['اسم الشركة','Supplier'],prod:['المنتج','Product'],rej:['أسباب الرفض','Rejection reasons'],sig:['التوقيع','Signature'],sigph:['اكتب الاسم الكامل كتوقيع','Type full name as signature'],savr:['حفظ الاستلام','Save receiving'],rlog:['سجل الاستلام','Receiving log'],
+team:['الفريق','Team'],tq:['طلبات الدخول','Access requests'],ap:['موافقة','Approve'],rj:['رفض','Reject'],tm:['المصرح لهم','Approved members'],mgr:['المدير','Manager'],rm:['إزالة','Remove'],
+sh:['لإضافة شخص جديد: ادعه بالبريد من زر المشاركة (Share) كمساهم، ثم يطلب الدخول وتوافق أنت.','To add someone: invite their email from Share as Contributor, then they request access and you approve.'],
+gt:['الدخول إلى التطبيق','App access'],gl:['جارٍ التحميل...','Loading...'],gn:['افتح التطبيق وأنت مسجل الدخول بحساب Claude الخاص بك.','Open this app while signed in to your Claude account.'],
+gv:['حسابك ليس له صلاحية الكتابة. اطلب من المدير دعوة بريدك كمساهم (Contributor).','Your account cannot write yet. Ask the manager to invite your email as a Contributor.'],
+gp:['طلبك وصل للمدير وينتظر الموافقة.','Your request was sent and is waiting for manager approval.'],gr:['الدخول يحتاج موافقة المدير. اضغط لإرسال طلبك.','Access needs manager approval. Tap to send your request.'],gb:['طلب دخول','Request access'],
+tdy:['ملاحظات اليوم','Today notes'],dy:['يوم','Day'],mo:['شهر','Month'],rtt:['تقرير','Report'],em:['البريد الإلكتروني','Email'],pw:['كلمة المرور','Password'],nm:['الاسم','Name'],si:['تسجيل الدخول','Sign in'],su:['إنشاء حساب','Create account'],so:['خروج','Sign out'],
+ve:['أرسلنا رابط تأكيد إلى بريدك. افتحه ثم اضغط تحديث.','We sent a verification link to your email. Open it, then tap Refresh.'],rf:['تحديث','Refresh'],rs:['إعادة إرسال الرابط','Resend link'],pgm:['جارٍ إنشاء PDF...','Creating PDF...'],
+gv:['تعذر الوصول للبيانات. تأكد من الاتصال أو راجع المدير.','Cannot reach the data. Check your connection or ask the manager.'],
+sh:['الموظف يسجل حسابًا ببريده ويؤكد البريد، ثم يطلب الدخول وتوافق أنت من هنا.','Staff create an account, verify their email, then request access and you approve here.'],
+cat:['الإجراء التصحيحي الذي تم','Corrective action taken'],clo:['إغلاق','Close'],ext:['التفتيش الخارجي','External'],xa:['الجهة المفتشة','Inspecting body'],xi:['اسم المفتش','Inspector name'],xt:['نوع الزيارة','Visit type'],xr:['النتيجة','Result'],xs:['الدرجة / النسبة % (اختياري)','Score % (optional)'],xn:['موعد الزيارة القادمة (اختياري)','Next visit (optional)'],xnote:['ملخص الزيارة','Visit summary'],xrep:['صور تقرير الجهة (حتى 5)','Photos of the official report (up to 5)'],
+xfind:['ملاحظات المفتش','Inspector findings'],xaddf:['إضافة الملاحظة للقائمة','Add finding to the list'],xsev:['الخطورة','Severity'],xsave:['حفظ الزيارة','Save visit'],xhist:['سجل الزيارات الخارجية','External visits log'],xnext:['الزيارة القادمة','Next visit'],xfl:['لا توجد ملاحظات مضافة','No findings added'],xlast:['آخر زيارة','Last visit'],xopen:['ملاحظات خارجية مفتوحة','Open external findings'],xcnt:['عدد الملاحظات','Findings'],xfd:['وصف الملاحظة','Finding'],
+xt_rout:['زيارة روتينية','Routine visit'],xt_foll:['زيارة متابعة','Follow-up visit'],xt_comp:['بعد شكوى','After a complaint'],xt_cert:['اعتماد / تجديد شهادة','Certification / renewal'],xt_audit:['تدقيق شركة / برنامج جودة','Company / quality programme audit'],
+xr_pass:['ناجح','Pass'],xr_cond:['ناجح بملاحظات','Pass with findings'],xr_fail:['غير ناجح','Fail'],xr_na:['بانتظار النتيجة / لا ينطبق','Pending / N/A'],sv_crit:['حرجة','Critical'],sv_maj:['كبيرة','Major'],sv_min:['بسيطة','Minor'],sdev:['قراءات الأجهزة','Device readings'],scool:['التبريد','Cooling'],scook:['الطهي','Cooking'],ses1:['صباحي','Morning'],ses2:['مسائي','Evening'],savall:['حفظ القراءات','Save readings'],
+nodev:['لا توجد أجهزة مسجلة. أضف جهازًا (للمدير) أو استخدم القراءة الحرة','No devices yet. Add a device (manager) or use a free reading'],adev:['إضافة جهاز','Add device'],dnm:['اسم الجهاز','Device name'],qr:['قراءة حرة (جهاز غير مسجل)','Free reading (unregistered unit)'],
+food:['اسم الغذاء','Food item'],t0:['الحرارة عند البدء (°م)','Start temperature (°C)'],startc:['بدء التبريد','Start cooling'],stg1:['المرحلة 1: 21°م أو أقل خلال ساعتين','Stage 1: 21°C or below within 2 hours'],stg2:['المرحلة 2: 5°م أو أقل خلال 6 ساعات','Stage 2: 5°C or below within 6 hours'],
+over2:['تجاوزت ساعتين دون قراءة','Over 2 hours without a reading'],over6:['تجاوزت 6 ساعات دون قراءة','Over 6 hours without a reading'],elp:['المدة','Elapsed'],act:['قيد المتابعة','In progress'],done:['اكتملت اليوم','Completed today'],
+coolref:['حدود FDA Food Code 3-501.14: من 57°م إلى 21°م خلال ساعتين، ثم إلى 5°م أو أقل خلال 6 ساعات إجمالًا.','FDA Food Code 3-501.14: from 57°C to 21°C within 2 hours, then to 5°C or below within 6 hours total.'],
+ctype:['نوع الطهي','Cooking type'],probe:['حرارة القلب (probe) °م','Core temperature (°C)'],savk:['حفظ الطهي','Save cooking'],cookref:['FDA Food Code 3-401.11 و3-403.11: دواجن وإعادة تسخين 74°م، مفروم 68°م، لحوم وأسماك 63°م، خضروات للتسخين 57°م.','FDA Food Code 3-401.11 and 3-403.11: poultry and reheating 74°C, ground meat 68°C, whole meat and fish 63°C, vegetables for hot holding 57°C.'],
+cpoul:['دواجن وأغذية محشوة (74°م)','Poultry and stuffed food (74°C)'],cgro:['لحوم مفرومة (68°م)','Ground meat (68°C)'],cwhole:['لحوم وأسماك كاملة (63°م)','Whole meat and fish (63°C)'],cveg:['خضروات للتسخين (57°م)','Vegetables for hot holding (57°C)'],creh:['إعادة تسخين (74°م)','Reheating (74°C)'],allok:['الكل مطابق','All compliant'],prio:['أولوية','Priority'],ncm:['تعليق على المخالفة','Comment on the finding'],nochk:['أقسام لم تُفحص اليوم','Departments not checked today'],prn:['غير مطابقات أولوية (FDA Priority)','Priority non-compliances (FDA Priority)'],brand:['الهوية','Branding'],appn:['اسم التطبيق','App name'],logo:['لوجو الفندق','Hotel logo'],rmlogo:['حذف اللوجو','Remove logo'],own:['المسؤول عن الإغلاق','Owner'],dl:['الموعد النهائي','Deadline'],pastdl:['بعد الموعد','past deadline'],leftdl:['متبقية','left'],cby:['أغلقها','Closed by'],rop:['إعادة فتح','Reopen'],cdel:['حذف نهائي؟','Delete permanently?'],edby:['عدّلها','Edited by'],
+bk:['نسخة احتياطية','Backup'],bkd:['ينزّل كل البيانات في ملف. احتفظ به في مكان آمن.','Downloads all data as a file. Keep it somewhere safe.'],bk1:['تحميل بالصور','Download with photos'],bk2:['تحميل بدون صور','Download without photos'],
+offl:['لا يوجد اتصال. سيتم الحفظ عند عودة الاتصال','Offline. Changes will sync when you reconnect'],hpall:['كل الفترات','All time'],hpm:['هذا الشهر','This month'],hpw:['آخر 7 أيام','Last 7 days'],
+cmp:['نسبة المطابقة حسب القسم (هذا الشهر)','Compliance by department (this month)'],rpi:['غير مطابقات متكررة (آخر 90 يوم)','Repeated non-compliance (last 90 days)'],times:['مرات','times'],kpo:['غير مغلقة','Not closed'],tmp:['الحرارة','Temps'],tun:['اسم الجهاز / الثلاجة','Unit name'],ttp:['النوع','Type'],tcold:['ثلاجة (5°م أو أقل)','Fridge (5°C or below)'],tfrz:['فريزر (-18°م أو أقل)','Freezer (-18°C or below)'],thot:['تسخين (57°م أو أعلى)','Hot holding (57°C or above)'],tval:['القراءة (°م)','Reading (°C)'],savt:['حفظ القراءة','Save reading'],tout:['خارج الحد','Out of range'],addh:['إضافة فندق','Add hotel'],fp:['نسيت كلمة المرور؟','Forgot password?'],rsent:['أرسلنا رابط تغيير كلمة المرور إلى بريدك','Password reset link sent to your email'],unans:['بند لم يتم الإجابة عليه. هل تريد الحفظ؟','items not answered. Save anyway?'],rst:['استرجاع القائمة الافتراضية','Restore default list'],chk:['قوائم الفحص','Checklists'],ok1:['مطابق','Compliant'],no1:['غير مطابق','Non-compliant'],na1:['لا ينطبق','N/A'],savc:['حفظ الفحص','Save check'],ref:['المرجع','Reference'],
+addit:['إضافة بند','Add item'],itx:['نص البند','Item text'],days:['يوم','days'],late:['متأخرة','Overdue'],edt:['تعديل','Edit'],insg:['المفتش','Inspector'],
+cln:['تنظيف الصور القديمة','Clean old photos'],cln2:['يحذف الصور فقط من الملاحظات الأقدم من 90 يوم ويُبقي النص والتقارير. حمّل تقارير PDF أولًا.','Deletes only photos older than 90 days and keeps text. Download PDF reports first.'],cdone:['تم التنظيف','Cleaned'],sv:['حفظ','Save'],saved:['تم الحفظ','Saved'],need:['اكتب الوصف واختر قسمًا','Add a description and choose a department'],needr:['اكتب اسم الشركة والمنتج','Add supplier and product'],copied:['تم النسخ، الصقه في Excel','Copied, paste into Excel'],pdfhint:['اضغط قائمة الصفحة (⋯) ثم Export ثم PDF','For PDF use Export then PDF from the page menu'],ph:['صورة','Photo'],lg:['English','عربي']};
+const D={stew:['الاستيوارد','Stewarding'],kit:['المطبخ','Kitchen'],stores:['المخازن','Stores'],fnb:['الأغذية والمشروبات','Food & Beverage'],maint:['الصيانة','Maintenance'],cafe:['كافتريا العاملين','Staff cafeteria'],pest:['المكافحة الحشرية','Pest control'],room:['الغرف','Guest rooms'],fire:['الحريق','Fire safety'],safe:['السلامة','Safety'],aqua:['سلامة المياه (Aqua)','Water safety (Aqua)'],posi:['مكافحة العدوى (POSI)','Infection control (POSI)']};
+const ST=['closed','open','purch'],COL={closed:'#2e9a6a',open:'#d2584f',purch:'#c58a2a'};
+let s={hotel:'',hotels:[],brand:{name:'',logos:{}},devs:[],lang:'ar',notes:[],recv:[],checks:[],tpl:null},RAW={notes:[],recv:[],checks:[]},brand0={name:'',logos:{}},curH='h1',legacyName='',ME=null,ADM=false,ASSETS=null,gate='load',reqs=[],appr=[];
+try{s.lang=localStorage.getItem('qi-lang')||'ar';curH=localStorage.getItem('qi-h')||'h1'}catch(_){}
+const save=()=>{try{localStorage.setItem('qi-lang',s.lang)}catch(_){}};
+const src=p=>String(p).startsWith('data:')?p:'/_blob/'+p;
+const ar=()=>s.lang==='ar',t=k=>L[k][ar()?0:1],dn=k=>(D[k]||CLX[k]||[k,k])[ar()?0:1];
+const e=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');let TODAY=iso(new Date());setInterval(()=>{const n=iso(new Date());if(n!==TODAY){TODAY=n;rd=n;rmo=n.slice(0,7);R()}},30000);
+let tab='home',pend=[],pendR='',f={q:'',st:'',dp:'',from:'',to:''};
+function toast(m){const x=document.getElementById('toast');x.textContent=m;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),2400)}
+const logo='<svg width="46" height="46" viewBox="0 0 46 46" style="color:var(--pri2)"><rect width="46" height="46" rx="13" fill="#fff" fill-opacity=".95"/><circle cx="21" cy="21" r="10" fill="none" stroke="currentColor" stroke-width="3.4"/><path d="M16.5 21.5l3.4 3.4 6-6.6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M28.5 28.5l8 8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
+const icons={ext:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg>',tmp:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14V5a2 2 0 014 0v9a4 4 0 11-4 0z"/></svg>',chk:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>',team:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 5.2a3.5 3.5 0 010 5.6M18 14.3c2 .7 3.5 2.4 3.5 5.7"/></svg>',home:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M12 20V4M20 20v-7"/></svg>',insp:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 12l2.2 2.2L15 10"/></svg>',rep:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',recv:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>'};
+function shrink(file){return new Promise(r=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,440/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.5))};im.onerror=()=>r('');im.src=fr.result};fr.readAsDataURL(file)})}
+async function pick(inp,multi){const a=[...inp.files].slice(0,multi?5:1);const out=[];for(const x of a){const d=await shrink(x);if(d)out.push(d)}
+ if(multi){pend=out}else{pendR=out[0]||''}
+ const box=document.getElementById(multi?'th':'thr');if(box)box.innerHTML=out.map(d=>'<img src="'+d+'" alt="">').join('')}
+const inR=n=>(!f.from||n.date>=f.from)&&(!f.to||n.date<=f.to);
+function deptChips(){return '<div class="chips">'+Object.keys(D).map(k=>'<label class="chip" style="margin:0"><input type="checkbox" name="dp" value="'+k+'">'+dn(k)+'</label>').join('')+'</div>'}
+function radios(name,keys,labels,def){return '<div class="chips">'+keys.map((k,i)=>'<label class="chip'+(k===def?' on':'')+'" style="margin:0"><input type="radio" name="'+name+'" value="'+k+'"'+(k===def?' checked':'')+'>'+labels[i]+'</label>').join('')+'</div>'}
+function head(){return '<header><div class="top">'+logoImg()+'<div><h1><span id="ht">'+e(s.hotel||'Hotel')+'</span> — '+e(appName())+'</h1><div class="sub">'+new Date().toLocaleDateString(ar()?'ar-EG':'en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</div></div><div style="margin-inline-start:auto;display:flex;gap:6px"><button class="lang" onclick="togTheme()">'+thIcon()+'</button><button class="lang" onclick="cycAcc()">🎨</button><button class="lang" onclick="s.lang=ar()?\'en\':\'ar\';save();R()">'+t('lg')+'</button></div></div>'+
+'<div class="hotel"><span>'+t('hotel')+'</span>'+(HL().length>1?'<select style="margin-top:4px;background:#ffffff26;border:1px solid #ffffff66;color:#fff" onchange="switchH(this.value)">'+HL().map(x=>'<option style="color:#000" value="'+x.id+'"'+(x.id===curH?' selected':'')+'>'+e(x.name||'—')+'</option>').join('')+'</select>':'')+'<input id="hn" value="'+e(s.hotel)+'" placeholder="'+t('hph')+'" oninput="hotelSet(this.value)"'+(ADM?'':' disabled')+'>'+(ADM?'<a href="#" style="color:#fff;font-size:13px" onclick="addHotel();return false">+ '+t('addh')+'</a>':'')+'</div><div class="who">'+e(ME?(ME.name||ME.email||''):'')+' · '+t(ADM?'mgr':'role')+(ME?' · <a href="#" style="color:#fff" onclick="AU.signOut().then(()=>location.reload());return false">'+t('so')+'</a>':'')+' · v11</div></header>'}
+function nav(){return '<nav>'+['home','insp','chk','tmp','ext','rep','recv'].concat(ADM?['team']:[]).map(k=>'<button class="'+(tab===k?'on':'')+'" onclick="tab=\''+k+'\';R()">'+icons[k]+t(k)+(k==='team'&&reqs.length?' ('+reqs.length+')':'')+'</button>').join('')+'</nav>'}
+let hp='all';
+function hpR(){const d=new Date(TODAY);if(hp==='week'){d.setDate(d.getDate()-6);return[iso(d),TODAY]}if(hp==='month')return[TODAY.slice(0,7)+'-01',TODAY];return['0000','9999']}
+function rptItems(){const d=new Date(TODAY);d.setDate(d.getDate()-90);const cut=iso(d),m={};s.checks.filter(c=>!c.kind&&c.date>=cut).forEach(c=>(c.res||[]).forEach(r=>{if(r.v==='n'){const k=c.dp+'|'+r.t;m[k]=(m[k]||0)+1}}));return Object.keys(m).filter(k=>m[k]>=2).sort((a,b)=>m[b]-m[a]).map(k=>[k.split('|')[0],k.slice(k.indexOf('|')+1),m[k]])}
+function home(){const [a,b]=hpR(),n=s.notes.filter(x=>x.date>=a&&x.date<=b),c={closed:0,open:0,purch:0};n.forEach(x=>c[x.st]++);const p=n.length?Math.round(c.closed/n.length*100):0,late=n.filter(isLate).length;
+ const dc={};n.forEach(x=>x.dp.forEach(d=>dc[d]=(dc[d]||0)+1));const mx=Math.max(1,...Object.values(dc));
+ const ms=[];for(let i=5;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);ms.push(d)}
+ const mc=ms.map(d=>{const k=iso(d).slice(0,7);return s.notes.filter(x=>x.date.slice(0,7)===k)}),mm=Math.max(1,...mc.map(x=>x.length));
+ const ck=s.checks.filter(x=>!x.kind),cm=TODAY.slice(0,7),pd=new Date(TODAY);pd.setDate(1);pd.setMonth(pd.getMonth()-1);const pm=iso(pd).slice(0,7);
+ const avg=(d,m)=>{const z=ck.filter(x=>x.dp===d&&x.date.slice(0,7)===m);return z.length?Math.round(z.reduce((q,x)=>q+x.score,0)/z.length):null};
+ const cr=CLALL().map(k=>[k,avg(k,cm),avg(k,pm)]).filter(r=>r[1]!==null),ri=rptItems(),pr=ck.filter(x=>x.date>=a&&x.date<=b).reduce((q,x)=>q+(x.res||[]).filter(r=>r.v==='n'&&r.p).length,0),chd=new Set(s.checks.filter(x=>!x.kind&&x.date===TODAY).map(x=>CLDEP[x.dp]||x.dp)),nc=Object.keys(D).filter(k=>!chd.has(k)),pdv=devs().filter(d=>!s.checks.some(x=>x.kind==='temp'&&x.date===TODAY&&x.dev===d.id)),ex=exts(),nvs=ex.filter(c=>c.nv&&c.nv>=TODAY).map(c=>c.nv).sort(),opx=s.notes.filter(n=>n.src==='ext'&&n.st!=='closed').length;
+ return '<select onchange="hp=this.value;R()" style="margin-bottom:14px">'+[['all','hpall'],['month','hpm'],['week','hpw']].map(x=>'<option value="'+x[0]+'"'+(hp===x[0]?' selected':'')+'>'+t(x[1])+'</option>').join('')+'</select>'+
+ '<div class="grid" style="margin-bottom:16px"><div class="stat" style="border-top:4px solid var(--bad)">'+t('kpo')+'<b>'+(c.open+c.purch)+'</b></div><div class="stat" style="border-top:4px solid var(--buy)">'+t('late')+'<b>'+late+'</b></div><div class="stat" style="border-top:4px solid var(--ok)">'+t('cr')+'<b>'+p+'%</b></div></div>'+
+ '<div class="card"><h2>'+t('ov')+'</h2><div class="donut" style="background:conic-gradient(var(--ok) '+p*3.6+'deg,var(--line) 0)"><div><span><b>'+p+'%</b>'+t('cr')+'</span></div></div>'+
+ ST.map(k=>'<div class="leg"><span><i class="dot" style="background:'+COL[k]+'"></i>'+t(k)+'</span><b>'+c[k]+'</b></div>').join('')+'<div class="leg" style="border-top:1px solid var(--line)"><span>'+t('total')+'</span><b>'+n.length+'</b></div></div>'+
+ '<div class="card"><h2>'+t('bydept')+'</h2>'+(Object.keys(dc).length?Object.keys(dc).map(k=>'<div class="bar"><span>'+dn(k)+'</span><i style="width:'+dc[k]/mx*55+'%"></i><b>'+dc[k]+'</b></div>').join(''):'<div class="empty">'+t('empty')+'</div>')+'</div>'+
+ (ex.length?'<div class="card"><h2>🏛 '+t('ext')+'</h2><div class="leg"><span>'+t('xlast')+'</span><b>'+e(ex[0].auth)+' — '+ex[0].date+'</b></div><div class="leg"><span>'+t('xopen')+'</span><b style="color:var('+(opx?'--bad':'--ok')+')">'+opx+'</b></div>'+(nvs.length?'<div class="leg"><span>'+t('xnext')+'</span><b>'+nvs[0]+'</b></div>':'')+'</div>':'')+(pr?'<div class="card"><div class="leg"><span><b style="color:var(--bad)">⚑</b> '+t('prn')+'</span><b>'+pr+'</b></div></div>':'')+(nc.length?'<div class="card"><h2>'+t('nochk')+'</h2><div class="chips">'+nc.map(k=>'<button class="chip" onclick="cd=\''+k+'\';tab=\'chk\';R()">'+dn(k)+'</button>').join('')+'</div></div>':'')+(pdv.length?'<div class="card"><h2>'+t('nodev')+'</h2><div class="chips">'+pdv.map(d=>'<button class="chip" onclick="tsub=\'dev\';tab=\'tmp\';R()">'+e(d.name)+'</button>').join('')+'</div></div>':'')+(cr.length?'<div class="card"><h2>'+t('cmp')+'</h2>'+cr.map(r=>'<div class="bar"><span>'+dn(r[0])+'</span><i style="width:'+r[1]*.55+'%"></i><b>'+r[1]+'%'+(r[2]!==null?(r[1]>r[2]?' <span style="color:var(--ok)">▲</span>':r[1]<r[2]?' <span style="color:var(--bad)">▼</span>':''):'')+'</b></div>').join('')+'</div>':'')+
+ (ri.length?'<div class="card"><h2>'+t('rpi')+'</h2>'+ri.slice(0,8).map(r=>'<div class="note"><b>'+e(r[1])+'</b><div class="meta">'+dn(r[0])+' — '+r[2]+' '+t('times')+'</div></div>').join('')+'</div>':'')+
+ '<div class="card"><h2>'+t('last6')+'</h2><div class="cols">'+mc.map((x,i)=>'<div><b style="color:var(--ink)">'+x.length+'</b><i style="height:'+Math.max(6,x.length/mm*100)+'px"></i>'+ms[i].toLocaleDateString(ar()?'ar-EG':'en-GB',{month:'short'})+'</div>').join('')+'</div></div>'}
+function insp(){const c={};s.notes.filter(x=>x.date===TODAY).forEach(x=>x.dp.forEach(d=>c[d]=(c[d]||0)+1));
+ return '<div class="card"><h2>'+t('addn')+'</h2><label>'+t('photos')+'</label><input type="file" accept="image/*" multiple onchange="pick(this,true)"><div class="thumbs" id="th"></div>'+
+ '<label>'+t('desc')+'</label><textarea id="nd"></textarea><label>'+t('loc')+'</label><input id="nl"><label>'+t('own')+'</label><input id="nown"><label>'+t('dl')+'</label><input type="date" id="ndl"><label>'+t('dept')+'</label>'+deptChips()+
+ '<label>'+t('date')+'</label><input type="date" id="ndt" value="'+TODAY+'"><label>'+t('ca')+'</label>'+radios('st',ST,ST.map(t),'open')+'<div id="cabox" style="display:none"><label>'+t('cat')+'</label><textarea id="nca"></textarea></div>'+'<label>'+t('rpt')+'</label>'+radios('rp',['n','y'],[t('no'),t('yes')],'n')+
+ '<button class="btn" onclick="addNote()">'+t('savn')+'</button></div><div class="grid">'+Object.keys(D).map(k=>'<div class="stat">'+dn(k)+'<b>'+(c[k]||0)+'</b></div>').join('')+'</div><div class="card" style="margin-top:14px"><h2>'+t('tdy')+'</h2>'+(s.notes.filter(n=>n.date===TODAY).map(n=>noteHTML(n,true)).join('')||'<div class="empty">'+t('empty')+'</div>')+'</div>'}
+function blob(d){const h=d.split(','),m=h[0].match(/:(.*?);/)[1],b=atob(h[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:m})}
+async function upl(a){return a}
+async function addNote(){const d=document.getElementById('nd').value.trim(),dp=[...document.querySelectorAll('input[name=dp]:checked')].map(x=>x.value);
+ if(!d||!dp.length)return toast(t('need'));
+ const id=Date.now(),ph=await upl(pend);
+ try{await DB.doc('notes/'+id).set({id,ph,d,loc:document.getElementById('nl').value.trim(),dp,date:document.getElementById('ndt').value||TODAY,st:document.querySelector('input[name=st]:checked').value,ca:(document.querySelector('input[name=st]:checked').value==='closed'?document.getElementById('nca').value.trim():''),cd:(document.querySelector('input[name=st]:checked').value==='closed'?TODAY:''),cb:(document.querySelector('input[name=st]:checked').value==='closed'?(ME.name||ME.email||''):''),rp:document.querySelector('input[name=rp]:checked').value==='y',by:ME.name||ME.email||'',no:nextNo(),h:curH,ow:document.getElementById('nown').value.trim(),dl:document.getElementById('ndl').value});pend=[];toast(t('saved'));R()}catch(_){toast('Not saved')}}
+function fl(){const q=f.q.toLowerCase();return s.notes.filter(n=>inR(n)&&(!f.st||n.st===f.st)&&(!f.dp||n.dp.includes(f.dp))&&(!q||(n.d+' '+n.loc).toLowerCase().includes(q)))}
+function list(){const a=fl();return a.length?a.map(n=>'<div class="note">'+n.ph.map(p=>'<img src="'+src(p)+'" alt="">').join('')+'<b>'+e(n.d)+'</b><span class="tag '+n.st+'">'+t(n.st)+'</span>'+(n.rp?'<span class="tag" style="background:var(--mut)">'+t('yes')+' ↻</span>':'')+
+ '<div class="meta">'+n.dp.map(dn).join('، ')+(n.loc?' | '+e(n.loc):'')+' | '+n.date+'</div>'+(ADM?'<button class="del" onclick="delN('+n.id+')">'+t('del')+'</button>':'')+'</div>').join(''):'<div class="empty">'+t('empty')+'</div>'}
+function delN(id){if(confirm(t('cdel')))DB.doc('notes/'+id).delete()}
+function delR(id){if(confirm(t('cdel')))DB.doc('recv/'+id).delete()}
+async function reopen(id){const n=s.notes.find(x=>x.id===id);try{await DB.doc('notes/'+id).update({st:'open',ca:'',cd:'',cb:'',ro:((n&&n.ro)||0)+1});toast(t('saved'));R()}catch(_){toast('Not saved')}}
+function dates(){return '<div class="row"><div><label>'+t('from')+'</label><input type="date" value="'+f.from+'" onchange="f.from=this.value;R()"></div><div><label>'+t('to')+'</label><input type="date" value="'+f.to+'" onchange="f.to=this.value;R()"></div></div><div class="row" style="margin-top:10px"><button class="btn alt" onclick="f.from=f.to=TODAY;R()">'+t('today')+'</button><button class="btn alt" onclick="f.from=f.to=\'\';R()">'+t('clr')+'</button></div>'}
+function noteHTML(n,del){return '<div class="note">'+n.ph.map(p=>'<img src="'+src(p)+'" alt="">').join('')+'<b>'+(n.no?'#'+n.no+' ':'')+e(n.d)+'</b><span class="tag '+n.st+'">'+t(n.st)+'</span>'+(n.rp?'<span class="tag" style="background:var(--mut)">'+t('yes')+' ↻</span>':'')+ageTag(n)+(n.ca?'<div class="meta" style="color:var(--ok)"><b>'+t('cat')+':</b> '+e(n.ca)+(n.cd?' — '+n.cd:'')+'</div>':'')+'<div class="meta">'+n.dp.map(dn).join('، ')+(n.loc?' | '+e(n.loc):'')+(n.by?' | '+e(n.by):'')+'</div>'+(n.st!=='closed'?'<div class="noprint" id="cl-'+n.id+'"><button class="btn alt" style="margin-top:8px;padding:8px 14px" onclick="closeNote('+n.id+')">'+t('clo')+'</button></div>':(ADM?'<button class="del noprint" style="margin-inline-end:14px" onclick="reopen('+n.id+')">'+t('rop')+'</button>':''))+'<button class="del noprint" style="margin-inline-end:14px" onclick="editNote('+n.id+')">'+t('edt')+'</button><div class="noprint" id="ed-'+n.id+'"></div>'+(del&&ADM?'<button class="del noprint" onclick="delN('+n.id+')">'+t('del')+'</button>':'')+'</div>'}
+function closeNote(id){document.getElementById('cl-'+id).innerHTML='<label>'+t('cat')+'</label><textarea id="cx-'+id+'"></textarea><button class="btn" style="margin-top:8px" onclick="saveClose('+id+')">'+t('sv')+'</button>'}
+async function saveClose(id){try{await DB.doc('notes/'+id).update({st:'closed',ca:document.getElementById('cx-'+id).value.trim(),cd:TODAY,cb:ME.name||ME.email||''});toast(t('saved'));R()}catch(_){toast('Not saved')}}
+const I=(a,e,r,g)=>{const o={a,e,r:r||''};if(g)o.g=g;return o},F='FDA Food Code ',O='ISO 22002-2:2025 §';
+const G=(g,l)=>l.map(x=>I(x[0],x[1],x[2],g));
+const HYG=G('النظافة الشخصية|Personal hygiene',[['غسل الأيدي بالطريقة الصحيحة وفي الأوقات المطلوبة','Hands washed correctly and when required',F+'2-301.12, 2-301.14'],['الأيدي والأذرع نظيفة','Hands and arms clean',F+'2-301.11'],['الأظافر قصيرة ونظيفة','Fingernails short and clean',F+'2-302.11'],['لا مجوهرات على اليدين والمعصم (عدا خاتم سادة)','No jewelry on hands and wrists (except a plain ring)',F+'2-303.11'],['الزي الخارجي نظيف','Outer clothing clean',F+'2-304.11'],['غطاء الشعر مستخدم','Hair restraints worn',F+'2-402.11'],['لا أكل أو شرب أو تدخين في منطقة الغذاء','No eating, drinking or tobacco in food areas',F+'2-401.11'],['لا يتعامل مع الغذاء أي عامل لديه أعراض مرضية','No ill employee with symptoms handling food',F+'2-201.11'],['لا ملامسة للأغذية الجاهزة للأكل بالأيدي العارية','No bare hand contact with ready-to-eat food',F+'3-301.11']]);
+const HW=G('مرافق غسل الأيدي|Handwashing facilities',[['حوض غسل الأيدي متاح ومخصص للغسل فقط','Handwashing sink accessible and used only for handwashing',F+'5-205.11'],['صابون متوفر','Hand cleanser available',F+'6-301.11'],['مناشف أو مجفف أيدي متوفر','Hand drying towels or dryer available',F+'6-301.12'],['ماء ساخن لا يقل عن 38°م (100°ف)','Hot water at least 38°C (100°F)',F+'5-202.12'],['لافتة غسل الأيدي موجودة','Handwashing sign posted',F+'6-301.14']]);
+const TMP=G('درجات الحرارة|Temperatures',[['الأغذية الخطرة (TCS) المحفوظة باردة عند 5°م (41°ف) أو أقل','TCS food held cold at 5°C (41°F) or below',F+'3-501.16(A)(2)'],['الأغذية الساخنة المحفوظة ساخنة عند 57°م (135°ف) أو أعلى','Hot food held at 57°C (135°F) or above',F+'3-501.16(A)(1)'],['ميزان حرارة داخل كل ثلاجة','Thermometer in each refrigerator',F+'4-204.112'],['ميزان حرارة غذاء (probe) متوفر ودقيق','Food probe thermometer available and accurate',F+'4-302.12, 4-203.11'],['الأغذية المجمدة محفوظة مجمدة','Frozen food kept frozen',F+'3-501.11'],['الأغذية الجاهزة للأكل (TCS) عليها تاريخ (Date marking)','Ready-to-eat TCS food is date marked',F+'3-501.17'],['الأغذية المنتهية تُستبعد','Expired ready-to-eat food discarded',F+'3-501.18']]);
+const COOK=G('الطهي والتبريد وإعادة التسخين|Cooking, cooling and reheating',[['الدواجن تُطهى إلى 74°م (165°ف) لمدة 15 ثانية','Poultry cooked to 74°C (165°F) for 15 seconds',F+'3-401.11'],['إعادة تسخين الأغذية المطهية والمبردة إلى 74°م (165°ف) خلال ساعتين','Cooked and cooled food reheated to 74°C (165°F) within 2 hours',F+'3-403.11'],['التبريد من 57°م إلى 21°م خلال ساعتين، وإلى 5°م أو أقل خلال 6 ساعات إجمالًا','Cooling from 57°C to 21°C within 2 hours and to 5°C or below within 6 hours total',F+'3-501.14'],['طرق تبريد مناسبة (أوعية ضحلة وتقسيم الكميات)','Proper cooling methods used (shallow pans, smaller portions)',F+'3-501.15']]);
+const PROT=G('التخزين وتجنب التلوث|Storage and cross-contamination',[['فصل الأغذية النيئة عن الجاهزة للأكل','Raw food separated from ready-to-eat food',F+'3-302.11'],['الأوعية مكتوب عليها اسم الغذاء','Food containers labeled with the common name',F+'3-302.12'],['الأغذية مغطاة ومحمية ومرفوعة عن الأرض','Food covered, protected and off the floor',F+'3-305.11'],['لا تخزين في أماكن ممنوعة (دورات المياه، غرف النفايات)','No food stored in prohibited areas',F+'3-305.12'],['غسل الفواكه والخضروات','Fruits and vegetables washed',F+'3-302.15'],['أدوات الاستخدام مخزنة بشكل صحيح بين الاستعمالات','In-use utensils stored correctly between uses',F+'3-304.12'],['فوط المسح محفوظة في محلول مطهر','Wiping cloths held in sanitizer solution',F+'3-304.14'],['المواد الكيميائية مفصولة وليست فوق الأغذية','Chemicals separated and not above food',F+'7-201.11'],['برنامج التحكم في مسببات الحساسية','Allergen control in place',O+'12.2']]);
+const CLN=G('النظافة والصيانة|Cleaning and premises',[['أسطح ملامسة الغذاء نظيفة','Food-contact surfaces clean',F+'4-601.11(A)'],['الأسطح غير الملامسة نظيفة','Non-food-contact surfaces clean',F+'4-601.11(C)'],['الأرضيات والجدران والأسقف ناعمة وسهلة التنظيف','Floors, walls and ceilings smooth and cleanable',F+'6-201.11'],['الإضاءة كافية','Lighting adequate',F+'6-303.11'],['شفاطات التهوية نظيفة','Ventilation hoods clean',F+'6-501.14(A)'],['المرافق نظيفة','Physical facilities clean',F+'6-501.12'],['المرافق سليمة وغير متهالكة','Physical facilities in good repair',F+'6-501.11'],['حاويات النفايات مغطاة','Waste containers covered',F+'5-501.113'],['لا آفات ولا أدلة على وجودها','No pests or signs of pests',F+'6-501.111'],['المماسح مخزنة بشكل صحيح','Mops stored correctly',F+'6-501.16'],['برنامج التنظيف والتطهير مطبق','Cleaning and disinfection programme followed',O+'13.3']]);
+const TPL={
+kit:[].concat(HYG,HW,TMP,COOK,PROT,CLN),
+stores:[].concat(
+G('الاستلام|Receiving',[['الأغذية الباردة تُستلم عند 5°م (41°ف) أو أقل','Cold TCS food received at 5°C (41°F) or below',F+'3-202.11'],['العبوات سليمة وغير تالفة','Packages intact',F+'3-202.15'],['الموردون معتمدون','Food from approved sources',F+'3-201.11'],['الأغذية سليمة وصالحة وتاريخ الصلاحية سارٍ','Food safe, unadulterated and within expiry',F+'3-101.11'],['إدارة المشتريات والموردين','Management of purchased materials',O+'10']]),
+G('التخزين|Storage',[['الأغذية على ارتفاع 15 سم (6 بوصة) على الأقل عن الأرض ومحمية','Food at least 15 cm (6 in) above the floor and protected',F+'3-305.11'],['لا تخزين في أماكن ممنوعة','No storage in prohibited areas',F+'3-305.12'],['فصل الأغذية النيئة عن الجاهزة (النيء في الأسفل)','Raw food separated from ready-to-eat food (raw below)',F+'3-302.11'],['الأوعية مكتوب عليها اسم الغذاء','Food containers labeled with the common name',F+'3-302.12'],['تخزين الأغذية والتعبئة والمواد الكيميائية حسب الاشتراطات','Storage of food, packaging and chemicals controlled',O+'5.4'],['المواد الكيميائية مفصولة وليست فوق الأغذية','Chemicals separated and not above food',F+'7-201.11'],['الأغذية الجاهزة عليها تاريخ','Ready-to-eat TCS food date marked',F+'3-501.17']]),
+G('الحرارة|Temperatures',[['غرف التبريد 5°م (41°ف) أو أقل','Cold rooms at 5°C (41°F) or below',F+'3-501.16(A)(2)'],['المجمدات تحفظ الأغذية مجمدة','Freezers keep food frozen',F+'3-501.11'],['ميزان حرارة داخل كل ثلاجة وفريزر','Thermometer in each refrigerator and freezer',F+'4-204.112']]),
+G('المكان|Premises',[['الأرضيات والجدران سهلة التنظيف','Floors and walls cleanable',F+'6-201.11'],['الإضاءة كافية','Lighting adequate',F+'6-303.11'],['المكان نظيف','Premises clean',F+'6-501.12'],['لا آفات ولا أدلة على وجودها','No pests or signs of pests',F+'6-501.111']])),
+stew:[].concat(
+G('الغسيل والتطهير|Warewashing',[['درجة حرارة محلول الغسيل في الماكينة مناسبة','Mechanical wash solution temperature adequate',F+'4-501.110'],['التعقيم بالماء الساخن في الغسيل اليدوي عند 77°م (171°ف) أو أعلى','Manual hot water sanitizing at 77°C (171°F) or above',F+'4-501.111'],['درجات حرارة التعقيم في الماكينة حسب الكود','Mechanical hot water sanitizing temperatures met',F+'4-501.112'],['تركيز المطهر الكيميائي صحيح','Chemical sanitizer concentration correct',F+'4-501.114'],['تركيز المطهر يُقاس بأداة اختبار','Sanitizer concentration measured with test kit',F+'4-501.116, 4-302.14'],['ميزان حرارة الماكينة يعمل','Warewasher thermometer working',F+'4-204.115'],['الأواني نظيفة بالنظر واللمس','Utensils clean to sight and touch',F+'4-601.11(A)'],['الأواني النظيفة مخزنة جافة ومرتفعة 15 سم عن الأرض','Clean utensils stored dry and 15 cm above the floor',F+'4-903.11'],['أدوات الاستعمال مرة واحدة محفوظة بشكل صحيح','Single-use items stored and handled correctly',F+'4-904.11'],['مواد وأدوات التنظيف مناسبة','Cleaning agents and tools suitable',O+'13.2']]),
+G('المواد الكيميائية|Chemicals',[['المواد الكيميائية مفصولة وليست فوق الأغذية أو الأواني','Chemicals separated and not above food or utensils',F+'7-201.11'],['أوعية المواد الكيميائية مكتوب عليها الاسم','Chemical working containers labeled',F+'7-102.11'],['فوط المسح محفوظة في محلول مطهر','Wiping cloths held in sanitizer',F+'3-304.14']]),
+G('النظافة العامة|General hygiene',[['غطاء الشعر والزي النظيف','Hair restraints and clean uniform',F+'2-402.11, 2-304.11'],['حوض غسل الأيدي متاح وبه صابون ومناشف','Handwashing sink accessible with soap and towels',F+'5-205.11, 6-301.11, 6-301.12'],['حاويات النفايات مغطاة','Waste containers covered',F+'5-501.113'],['الأرضيات والمرافق نظيفة','Floors and facilities clean',F+'6-501.12'],['المماسح مخزنة بشكل صحيح','Mops stored correctly',F+'6-501.16'],['لا آفات ولا أدلة على وجودها','No pests or signs of pests',F+'6-501.111']])),
+fnb:[].concat(
+G('النظافة الشخصية|Personal hygiene',[['الأيدي نظيفة وغسلها في الأوقات المطلوبة','Hands clean and washed when required',F+'2-301.11, 2-301.14'],['غطاء الشعر والزي النظيف','Hair restraints and clean uniform',F+'2-402.11, 2-304.11'],['لا أكل أو شرب أو تدخين في منطقة الغذاء','No eating, drinking or tobacco in food areas',F+'2-401.11'],['لا عامل لديه أعراض مرضية','No ill employee handling food',F+'2-201.11'],['لا ملامسة للأغذية الجاهزة بالأيدي العارية','No bare hand contact with ready-to-eat food',F+'3-301.11'],['حوض غسل الأيدي متاح به صابون ومناشف','Handwashing sink accessible with soap and towels',F+'5-205.11, 6-301.11, 6-301.12']]),
+G('الحرارة والعرض|Temperatures and display',[['الأغذية الباردة (TCS) عند 5°م (41°ف) أو أقل','Cold TCS food at 5°C (41°F) or below',F+'3-501.16(A)(2)'],['الأغذية الساخنة عند 57°م (135°ف) أو أعلى','Hot food at 57°C (135°F) or above',F+'3-501.16(A)(1)'],['ميزان حرارة غذاء متوفر','Food thermometer available',F+'4-302.12'],['حماية الأغذية المعروضة من تلوث الضيوف (حواجز/أغطية)','Displayed food protected from guest contamination',F+'3-306.11'],['الإضافات (condiments) محمية','Condiments protected',F+'3-306.12'],['أدوات تقديم ذاتي مناسبة','Self-service utensils suitable',F+'4-302.11'],['أطباق نظيفة عند إعادة التعبئة','Clean tableware for second portions',F+'3-304.16'],['الأغذية الجاهزة عليها تاريخ','Ready-to-eat TCS food date marked',F+'3-501.17'],['تنبيه للضيوف عند تقديم أغذية نيئة أو غير مكتملة الطهي','Consumer advisory for raw or undercooked food',F+'3-603.11'],['بيانات مسببات الحساسية متاحة','Allergen information available',O+'12.2']]),
+G('النظافة|Cleaning',[['الأسطح نظيفة','Surfaces clean',F+'4-601.11'],['فوط المسح في محلول مطهر','Wiping cloths in sanitizer',F+'3-304.14'],['حاويات النفايات مغطاة','Waste containers covered',F+'5-501.113'],['لا آفات','No pests',F+'6-501.111']])),
+cafe:[].concat(HYG.slice(0,9),HW,
+G('الحرارة والتقديم|Temperatures and service',[['الأغذية الباردة (TCS) عند 5°م (41°ف) أو أقل','Cold TCS food at 5°C (41°F) or below',F+'3-501.16(A)(2)'],['الأغذية الساخنة عند 57°م (135°ف) أو أعلى','Hot food at 57°C (135°F) or above',F+'3-501.16(A)(1)'],['إعادة تسخين الأغذية إلى 74°م (165°ف) خلال ساعتين','Reheating to 74°C (165°F) within 2 hours',F+'3-403.11'],['الأغذية الجاهزة عليها تاريخ','Ready-to-eat TCS food date marked',F+'3-501.17'],['الأوعية مكتوب عليها اسم الغذاء','Containers labeled with the common name',F+'3-302.12'],['ميزان حرارة غذاء متوفر','Food thermometer available',F+'4-302.12'],['فصل الأغذية النيئة عن الجاهزة','Raw separated from ready-to-eat',F+'3-302.11'],['الأغذية محمية ومرفوعة عن الأرض','Food protected and off the floor',F+'3-305.11'],['مسببات الحساسية محددة','Allergens identified',O+'12.2']]),
+G('النظافة|Cleaning',[['أسطح ملامسة الغذاء نظيفة','Food-contact surfaces clean',F+'4-601.11(A)'],['المرافق وصالة الطعام نظيفة','Facilities and dining area clean',F+'6-501.12'],['حاويات النفايات مغطاة','Waste containers covered',F+'5-501.113'],['لا آفات','No pests',F+'6-501.111']])),
+pest:[].concat(
+G('منع الدخول|Prevention',[['الفتحات الخارجية محمية من دخول الحشرات والقوارض','Outer openings protected from insects and rodents',F+'6-202.15'],['منع الوصول إلى المبنى','Access of pests prevented',O+'7.3'],['لا أماكن إيواء للآفات','No harborage conditions',F+'6-501.111'],['الأغذية مرفوعة ومحمية','Food protected and off the floor',F+'3-305.11']]),
+G('المراقبة|Monitoring',[['فحص دوري للمكان بحثًا عن آفات','Routine inspection of premises for pests',F+'6-501.111'],['أجهزة الرصد والمصائد سليمة ومفحوصة','Monitoring devices and traps in place and checked',O+'7.5'],['لا أدلة على إصابة','No evidence of infestation',O+'7.4'],['الآفات الميتة تُزال','Dead pests removed',F+'6-501.112']]),
+G('المكافحة|Control',[['برنامج مكافحة الآفات موثق وزيارات المقاول منتظمة','Documented pest control programme with regular visits',O+'7.2'],['المكافحة والإبادة حسب البرنامج','Control and eradication done as planned',O+'7.6'],['المبيدات مخزنة ومستخدمة بشكل آمن بعيدًا عن الأغذية','Pesticides stored and used safely away from food',F+'7-202.11, 7-202.12'],['حاويات النفايات مغطاة ومنطقة النفايات الخارجية سليمة','Waste containers covered and outdoor refuse area in order',F+'5-501.113, 6-202.110']])),
+maint:[].concat(
+G('المعدات|Equipment',[['المعدات والأدوات في حالة جيدة ومعايرة','Equipment and utensils in good repair and calibrated',F+'4-502.11'],['موازين الحرارة في الثلاجات تعمل','Refrigerator thermometers present and working',F+'4-204.112'],['موازين حرارة ماكينة الغسيل تعمل','Warewasher thermometers working',F+'4-204.115'],['برنامج صيانة المعدات','Equipment maintenance programme',O+'9.3']]),
+G('السباكة والمياه|Plumbing and water',[['السباكة سليمة ومصانة','Plumbing in good repair',F+'5-205.15'],['فاصل هوائي (air gap) موجود حيث يلزم','Air gap provided where required',F+'5-202.13'],['أحواض غسل الأيدي تعمل وبها ماء ساخن','Handwashing sinks working with hot water',F+'5-205.11, 5-202.12'],['الماء والثلج والبخار آمنة','Water, ice and steam safe',O+'6.2']]),
+G('المبنى|Building',[['الأرضيات والجدران والأسقف سليمة وسهلة التنظيف','Floors, walls and ceilings sound and cleanable',F+'6-201.11'],['المرافق في حالة جيدة','Physical facilities in good repair',F+'6-501.11'],['الإضاءة كافية والمصابيح محمية','Lighting adequate and lights shielded',F+'6-303.11, 6-202.11'],['التهوية وشفاطات الطهي نظيفة وتعمل','Ventilation and hoods clean and working',F+'6-501.14(A), '+O+'6.3'],['الفتحات الخارجية محمية','Outer openings protected',F+'6-202.15']]))};
+TPL.fire=[].concat(
+G('طفايات الحريق|Fire extinguishers',[['الطفايات في أماكنها المخصصة والوصول إليها ورؤيتها غير معاقة','Extinguishers in designated places with access and visibility not obstructed','NFPA 10 §7.2'],['الطفايات لم تُستخدم أو يُعبث بها وبدون تلف ظاهر','Extinguishers not used or tampered with and no visible damage','NFPA 10 §7.2'],['الفحص الشهري مسجل (ملصق الطفاية أو السجل)','Monthly inspection recorded (tag or log)','NFPA 10 §7.2'],['الصيانة السنوية سارية','Annual maintenance up to date','NFPA 10 §7.3']]),
+G('مخارج الطوارئ والإضاءة|Egress and lighting',[['مسارات الهروب والمخارج خالية من العوائق','Means of egress free of obstructions','NFPA 101 §7.1.10'],['لوحات المخارج مضاءة وتعمل','Exit signs illuminated and working','NFPA 101 §7.10'],['إضاءة الطوارئ تعمل (اختبار شهري لا يقل عن 30 ثانية)','Emergency lighting works (monthly test of at least 30 seconds)','NFPA 101 §7.9'],['أبواب الحريق مغلقة وغير مثبتة مفتوحة','Fire doors closed and not blocked open','NFPA 101, NFPA 80'],['الفحص السنوي لأبواب الحريق مسجل','Annual fire door inspection recorded','NFPA 80'],['خطة الإخلاء معلقة وواضحة','Evacuation plan posted and clear','حسب خطة الإخلاء بالفندق']]),
+G('الإنذار والإطفاء|Alarm and suppression',[['لوحة الإنذار بدون إشارات أعطال أو إيقاف','Fire alarm panel shows no trouble or silenced signals','NFPA 72'],['الكاشفات وأجهزة الإنذار سليمة وتُختبر دوريًا مع سجلات','Detectors and alarm devices in good order and tested with records','NFPA 72'],['كاشفات الدخان في الممرات والأماكن العامة','Smoke detection in corridors and common areas','NFPA 72'],['رشاشات الحريق غير معاقة وصمامات التحكم مفتوحة وعدادات الضغط سليمة','Sprinklers unobstructed, control valves open and gauges in order','NFPA 25'],['نظام إطفاء شفاطات المطبخ سليم ومفحوص','Kitchen hood suppression system in order and inspected','NFPA 96']]));
+TPL.room=[].concat(
+G('السلامة|Safety',[['كاشف الدخان في غرفة النوم يعمل','Smoke alarm in the sleeping room working','NFPA 101 §28.3.4.6'],['كاشف أول أكسيد الكربون موجود حيث توجد أجهزة تعمل بالوقود','CO detection present where fuel-burning appliances exist','NFPA 101 §28.3.4.7'],['مسار الهروب داخل الغرفة غير معاق','Egress path inside the room not obstructed','NFPA 101 §7.1.10'],['خريطة الإخلاء موجودة في الغرفة','Evacuation plan posted in the room','حسب خطة الإخلاء بالفندق']]),
+G('الجودة والنظافة (حسب معيار الفندق)|Quality and cleanliness (per hotel standard)',[['الغرفة والأسطح نظيفة','Room and surfaces clean','حسب معيار الفندق'],['المفارش والمناشف نظيفة وبحالة جيدة','Linen and towels clean and in good condition','حسب معيار الفندق'],['الحمام نظيف والماء الساخن متاح','Bathroom clean and hot water available','حسب معيار الفندق'],['التكييف والإضاءة يعملان','AC and lighting working','حسب معيار الفندق'],['الأقفال والأبواب سليمة','Locks and doors working','حسب معيار الفندق'],['لا روائح ولا آفات','No odors or pests','حسب معيار الفندق']]));
+TPL.safe=G('السلامة العامة|General safety',[['مخارج الطوارئ ومساراتها خالية من العوائق','Exits and routes free of obstructions','NFPA 101 §7.1.10'],['لوحات المخارج وإضاءة الطوارئ تعمل','Exit signs and emergency lighting working','NFPA 101 §7.9, §7.10'],['غرف الكهرباء مكتوب عليها اسمها','Electrical rooms labeled','IFC 605.3.1'],['حقيبة الإسعافات الأولية متوفرة ومكتملة','First aid kit available and stocked','حسب سياسة الفندق'],['مستلزمات الإسعاف مخزنة بعيدًا عن الأغذية','First aid supplies stored away from food',F+'7-208.11'],['علامات الأرضيات المبللة والتحذيرات تُستخدم','Wet floor and hazard signs used','حسب سياسة الفندق'],['معدات الوقاية الشخصية للتعامل مع الكيماويات متوفرة','PPE for chemical handling available','حسب سياسة الفندق']]);
+const PRI=['3-501.16','3-501.14','3-403.11','3-401.11','2-301.11','2-301.12','2-301.14','3-301.11','3-302.11','7-201.11','4-501.114'];
+Object.keys(TPL).forEach(k=>TPL[k].forEach(x=>{if(x.r&&x.r.indexOf('FDA')===0&&PRI.some(q=>x.r.indexOf(q)>=0))x.p=true}));
+function allOk(){document.querySelectorAll('input[name^=ck][value=y]').forEach(r=>{r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}))})}
+const CLX={food:['Cristal FoodCheck (شامل)','Cristal FoodCheck (full)'],nfsa:['NFSA — قائمة المنشآت السياحية (96 بند)','NFSA tourism checklist (96 items)']},CLDEP={food:'kit',nfsa:'kit'},CLALL=()=>Object.keys(D).concat(['food','nfsa']);
+const CG=(g,r,l)=>l.map(t=>I(t,t,r,g));
+TPL.food=[].concat(
+CG('الاستلام|Delivery and receipt','Cristal FoodCheck §5.1 (QS 1, 30)',['Food bought from approved suppliers only; supplier checked on each delivery','Product and packaging inspected for damage, toxic substances, foreign bodies and pests','Shelf life and dates checked on receipt','Delivery vehicle and driver clean; food wrapped and protected; no pests in vehicle','Temperature-controlled vehicles hold the required temperature; chilled food not delivered in ambient vehicles','Cold delivery accepted at 5C or below; rejected if core temperature is above 8C; frozen deliveries probed and rejected if not frozen','Delivery temperatures of high-risk food taken and recorded','Chilled and frozen food stored within 15 minutes of delivery','Delivery invoices and records kept for traceability','Badly damaged, soiled, unfit or infested food rejected']),
+CG('التخزين الجاف|Dry goods storage','Cristal FoodCheck §5.2 (QS 2)',['Dry store dry, cool, ventilated, well lit, clean and in good repair','Food off the floor and away from walls and doors; stored per manufacturer','Racking smooth, impervious, easily cleanable and allows air circulation','Store free of clutter and disused equipment; well organised','Decanted food in airtight food-grade containers with use-by date transferred','Chemicals stored away from food','Light fittings fitted with diffusers']),
+CG('تدوير المخزون|Stock rotation','Cristal FoodCheck §5.3 (QS 3)',['All food bears a clear use-by or produced-on date','Decanted and prepared food date labelled','Food frozen in-house labelled with new date or freezing date','Stock rotated first in, first out']),
+CG('الأغذية غير الصالحة|Unfit food','Cristal FoodCheck §5.4 (QS 4)',['No spoiled, damaged, foul-smelling or pest-infested food present','No food contaminated by chemicals','Unfit food disposed of immediately and the cause recorded']),
+CG('التخزين البارد والمجمد|Cold and frozen storage','Cristal FoodCheck §5.5 (QS 5, 6)',['Refrigerators and chillers at 5C or below','Freezers between -18C and -23C','Raw chilled food stored below cooked or high-risk food','Food wrapped or sealed in food-grade containers or film','Food off the floor in walk-ins and freezers','Raw shell eggs stored chilled','Non-food items labelled and segregated from food','Opened cans decanted into containers']),
+CG('الإذابة|Defrosting','Cristal FoodCheck §5.6 (QS 7)',['Defrosting under refrigeration at a maximum of 5C','Food covered while defrosting; defrost liquor drained away with no contamination risk','Food fully defrosted before cooking; core temperature above -1C','Defrosted food used within 48 hours and not refrozen without cooking']),
+CG('التحضير ومنع التلوث|Preparation and cross-contamination','Cristal FoodCheck §5.7 (QS 8, 9, 10)',['Colour-coded boards and utensils, or a two-board policy for raw and cooked food','Raw and cooked preparation areas separated','Separate sink used only for washing food; vegetables washed properly','Raw shell eggs not used in uncooked foods','Food cooled to 10C core within 90 minutes, covered while cooling','Utensils and containers in good condition, non-porous; disinfected after use','Light diffusers fitted; food protected from foreign bodies; no glass risk']),
+CG('النظافة الشخصية|Personal hygiene','Cristal FoodCheck §5.8 (QS 11, 12)',['Hands washed at the required times; gloves used correctly','Wash hand basins sufficient, labelled hand washing only, with hot (45-50C) and cold water, soap and paper towels','Clean protective clothing and hair covering worn; outdoor clothing stored away from food areas','No jewellery except plain ring and stud earrings; clean short nails without varnish','Smoking, eating and drinking only in designated areas','Ill staff excluded; cuts covered with coloured waterproof dressings','Pre-employment health questionnaire and medical screening completed']),
+CG('الطهي وإعادة التسخين|Cooking and re-heating','Cristal FoodCheck §5.9 (QS 13, 14)',['Core temperature 75C for 30 seconds (or 70C for 2 min, 65C for 10 min, 60C for 45 min)','Re-heated to 75C core for 30 seconds; re-heated once only; never returned to stock','Only authorised foods cooked from frozen','Commercial equipment only; not holding or domestic equipment','Time and temperature checks recorded on the food temperature log','Allergen dishes identified and guests informed']),
+CG('الحفظ والعرض|Hot and cold holding','Cristal FoodCheck §5.10 (QS 15, 16)',['Holding units pre-heated or pre-chilled before use','Hot food held at 63C or above; cold food at 5C or below','Maximum holding: hot 2 hours, chilled unit 4 hours, unrefrigerated cold 2 hours','Food protected by lids or sneeze guards','Separate clean serving utensil for each dish','Fresh food not placed on top of old food; minimum food on display']),
+CG('المعدات|Equipment','Cristal FoodCheck §5.11 (QS 17)',['Equipment food-grade, commercial standard and in good repair','Cold storage door seals serviceable; no leaking pipes','Food contact surfaces undamaged and easily cleaned','Disused equipment removed from food areas','Facilities for washing and disinfecting food and equipment']),
+CG('التنظيف|Cleaning','Cristal FoodCheck §5.12 (QS 18, 19, 20)',['Cleaning schedule with what, when, chemical, method and equipment; followed and signed weekly','Approved chemicals at correct dilution; decanted chemicals labelled; not stored near food','Sanitiser used on food and hand contact surfaces at least twice per shift','Dish machine 55C wash and above 82C rinse; two-sink method otherwise','Cleaning equipment clean, non-porous and stored away from food','Crockery and glassware free of food or chemical residues','Structure, plant and equipment clean; laundry separate from food rooms']),
+CG('النفايات|Refuse','Cristal FoodCheck §5.13 (QS 21, 22)',['Internal bins non-porous, lidded, lined, foot-operated and not overflowing','Refuse removed frequently; hands washed after handling refuse','External refuse storage clean, lidded and away from food rooms']),
+CG('موازين الحرارة|Thermometers','Cristal FoodCheck §5.14 (QS 23)',['Enough clean probe thermometers in working order','Probes sanitised between uses','Calibration at least every 2 months with records','Automatic air temperature monitoring procedures']),
+CG('الآفات|Pest control','Cristal FoodCheck §5.15 (QS 24)',['No pests present','Fly screens, working fly killers and drain covers fitted','Contractor visits and pest control actions recorded','No domestic animals in food rooms']),
+CG('المبنى|Premises','Cristal FoodCheck §5.16 (QS 25, 26, 27, 28)',['Structure sound; surfaces impervious, easily cleanable, free of cracks','Toilets do not open directly into food rooms; self-closing doors','Drainage adequate and in good condition','Lighting adequate with shatterproof diffusers; ventilation working','Staff facilities suitable and cleaned daily; personal items kept out of food areas']),
+CG('الوصفات والحساسية|Recipes and allergens','Cristal FoodCheck §5.17 (QS 29)',['Recipes and contents of all prepared foods documented','Allergen information displayed and staff trained']),
+CG('السجلات|Records','Cristal FoodCheck §5.18 (QS 30-37)',['Delivery temperature records','Fridge and freezer temperature records','Defrost records','Blast chilling records (time and temperature)','Ambient temperature checks during preparation','Core temperature records for cooking and re-heating','Hot and cold holding temperature records']),
+CG('عمليات أخرى|Other operations','Cristal FoodCheck §5.19, 5.20 (QS 38-44)',['BBQ and outside catering procedures followed','Guest picnics and takeaways prepared safely','Hazard analysis system established, implemented and records completed','First aid kits stocked with waterproof dressings','Public health notices displayed and actioned','Dispatch vehicles clean with correct temperature control']),
+CG('الموردون|Suppliers','Cristal FoodCheck §5.29 (QS 45, 46)',['Supplier safety assurance programme followed','Supplier audits, specifications and monitoring records kept']),
+CG('المياه والثلج|Potable water and ice','Cristal FoodCheck §5.21, 5.22 (QS 47, 48)',['Potable water treated; chlorine checks and filter changes recorded','Ice produced and served without contamination risk; ice machine on potable supply','Water, food and medical laboratory results investigated and actioned']),
+CG('التدريب|Training','Cristal FoodCheck §5.23 (QS 49)',['Staff trained for their jobs and records kept; training reviewed','Agency and temporary staff checked; new staff supervised until trained']),
+CG('مناطق الخدمة|Vending, toilets and dining','Cristal FoodCheck §5.24-5.26 (QS 50, 51, 52)',['Vending machines well sited, clean, on mains water at 25C or below, date codes checked','Customer toilets with hot (45-50C) and cold water, soap and towels or dryers','Dining furniture, floors, cutlery, crockery and drink dispensers clean and sound','Condiments protected; separate cloth for the milk nozzle']),
+CG('الطوارئ|Emergency procedures','Cristal FoodCheck §5.27, 5.28 (QS 53, 54)',['Product recall and withdrawal procedure in place','Food protected during emergencies such as floods, fires, refrigeration failure','Suspected food poisoning procedure followed and corrective actions completed in E-Cristal']));
+TPL.aqua=[].concat(
+CG('الإدارة|Management','Cristal AquaCheck §4.5 (QS 1, 3)',['Responsible person and deputy appointed for the Legionella prevention system','Contact details readily available in an emergency','Roles of all involved staff defined in writing','Water safety manual and preventive maintenance programme in place','Water treatment programme with records; updated plans and schematics']),
+CG('تصميم الشبكة|Design and layout','Cristal AquaCheck §5.1, 5.2 (QS 2)',['Materials suitable for potable water','No stagnant water or dead legs','Hot water network linked to a return circuit','Equipment accessible for cleaning, inspection and sampling']),
+CG('المياه الباردة|Cold potable water','Cristal AquaCheck §5.3, 5.4 (QS 4, 5)',['Water suitable for human consumption per standards','Tank inlet filtered; tank access and aeration openings protected from contamination','Tank pipes designed to avoid stagnation or recirculation pump fitted','Reverse osmosis discard water not used for drinking','No cross-contamination with non-potable water; non-return valves working','Automatic disinfection; free chlorine 0.3 to 1 mg/l at the end of the circuit','Cold water temperature below 25C']),
+CG('المياه الساخنة|Hot water','Cristal AquaCheck §5.5-5.7 (QS 6, 7, 8)',['Low-corrosion materials; tanks have corrosion protection (e.g. cathodic)','Thermostatic mixing valves close to point of use and checked monthly','Tanks accessible for inspection, connected in parallel, vertical, with accessible bottom drain valves','No rust or deterioration in the network; return pumps and heat exchanger working','Terminal points reach 50C after 2 minutes of flow','Last hot water tank reaches 60C; return network above 50C']),
+CG('أبراج التبريد|Cooling towers','Cristal AquaCheck §5.8-5.11 (QS 9-12)',['Registered with authorities where required; sheltered and away from air intakes and windows','Impervious construction; drift eliminators fitted; surfaces free of slime, algae, scale and corrosion','Authorised biocides with automatic dosing; records correct; periodic disinfection recorded','Legionella laboratory sampling at least every 3 months; chemical analysis monitored','Daily operation and water clarity checks; weekly physical condition checks recorded']),
+CG('السبا والجاكوزي|Spas, jacuzzis and risk facilities','Cristal AquaCheck §5.12 (QS 13)',['Included in the Legionella prevention manual','Filtration and automatic dosing effective; biocide and pH within limits; records kept','Water turnover adequate and measured; basin and circuits cleaned and disinfected','Indoor facilities adequately ventilated']),
+CG('منشآت منخفضة الخطورة|Low risk facilities','Cristal AquaCheck §5.13 (QS 14)',['Fire water network isolated from potable water with non-return valves','Sprinkler network checked, descaled and disinfected','Ornamental fountains treated and disinfected','Air conditioning trays and grills disinfected; low risk installations recorded']),
+CG('التدريب والسجلات|Training and records','Cristal AquaCheck §5.14, 5.15 (QS 15, 16)',['Maintenance staff trained and know protocols, frequencies and measuring equipment','Annual disinfection documented','Biocide concentrations recorded','Hot water temperatures recorded at departure, return and terminal points','All risk element controls recorded; records credible and up to date']),
+CG('التحاليل والإجراءات|Laboratory and prevention protocols','Cristal AquaCheck §5.16, 5.17 (QS 17, 18)',['Laboratory sampling procedure for critical points; accredited laboratory; results satisfactory','Specific protocol when Legionella is detected; corrective actions recorded','Water network cleaned and disinfected at least once a year','Shower heads and filters descaled and disinfected','Infrequently used outlets drained weekly','Hot water tanks drained at least weekly (preferably daily)','Hot water heat treated to 70C at least every 2 weeks','Hot and cold water tanks regularly inspected']),
+CG('المقاولون والسلامة|Contractors and safety','Cristal AquaCheck §5.18, 5.19 (QS 19, 20, 21)',['Contractor roles defined in writing and competence checked','Safety assessed for chemicals, working at height, confined spaces and electrical','Corrective actions completed in E-Cristal']));
+TPL.posi=[].concat(
+CG('نظام الإدارة|Management system','Cristal POSICheck §3-4',['Infection control policy, plan and manual documented and controlled','Infection control team leader and multi-department team appointed; roles defined','Communication with health authorities, suppliers, guests and staff; records kept','Management review held and resources provided','Staff trained in infection control with training records']),
+CG('تقييم المخاطر|Infection risk assessment','Cristal POSICheck §5',['Documented infection risk assessment with risk levels, controls, assessor, date and review date','Risk assessment reviewed after incidents or changes; communicated to staff']),
+CG('العاملون|Staff','Cristal POSICheck §6-9',['Cleaning and emergency cleaning resources and equipment available','Staff safety measures and medical screening for infection control staff','Staff know symptoms and reporting; return-to-work policy followed','Employment rights protect staff who report illness']),
+CG('النظافة الشخصية|Hygiene practices','Cristal POSICheck §10-13',['PPE available, stocked, and staff trained to use it','Clean uniforms; staff hygiene facilities, accommodation, dining and transport managed','Signage explains symptoms and actions; risk level communicated to staff','Pest control programme and pest proofing in place','Hand washing procedures; enough stations with soap, sanitiser, hot water, drying and lidded bins','Guest hand washing facilities with signage','Cough etiquette, tissues and masks available']),
+CG('التنظيف|Cleaning','Cristal POSICheck §14-18',['Cleaning schedules cover all areas; staff trained; effectiveness monitored','Colour coding and clean cleaning equipment; carpets and floors covered','Emergency cleaning procedure, detection, training, equipment and incident log','Property and room design allow effective cleaning','High contact surfaces identified with variable cleaning frequency','Lobby, public areas, lifts, public toilets and guest rooms covered']),
+CG('الغسيل والكتان|Linen management','Cristal POSICheck §19',['Used linen handled as little as possible; clean and used linen separated','Linen changed on guest change; soiled linen rolled and contained','Effective laundry system; procedure for non-washable items']),
+CG('التهوية|Ventilation','Cristal POSICheck §20',['Ventilation designed for good air quality; no mould or fungal growth','Ventilation and air conditioning inspected, cleaned and maintained','Cooling towers managed against Legionella; cooling water tested']),
+CG('المرافق|Gym, kids club, spa and pools','Cristal POSICheck §21-24',['Gym cleaning schedule, self-clean facilities, lidded bins, hand wash stations and rules','Kids club: suspension procedure, cleaning schedule, toys cleaned, sign-in health screening','Spa: pre-treatment screening, hygiene rules and facilities, treatment rooms and sauna cleaned','Pools: documented cleaning, automatic disinfection, water testing, hygiene rules']),
+CG('النزلاء المصابون|Symptomatic guests','Cristal POSICheck §25 and datasheet',['Guests can report symptoms from rooms; systems identify symptomatic guests','Isolation and support procedure; meals left outside the room','Authorities notified following local rules','Room not entered for 72 hours where possible; dedicated trained cleaning staff','Disposable cloths; chlorine disinfection at 1000 ppm or equivalent with correct contact time','Laundry and waste segregated, double bagged and stored securely until test results','Self-service food: serving utensils changed at least every 30 minutes; touch surfaces disinfected']),
+CG('التفشي والسجلات|Outbreak and records','Cristal POSICheck §26-31',['Documented outbreak procedure and staff training','Outbreak communication policy for staff, guests, partners and authorities','Reportable cases notified within the required time; incident records kept','Cleaning and infection control records maintained','Correct chemicals used per manufacturer; dilution systems checked; staff trained','Visual checks and ATP surface tests recorded and acted on']));
+TPL.fire=TPL.fire.concat(
+CG('السياسة وتقييم المخاطر|Policy and risk assessment','Cristal FireCheck §5.1, 5.2',['Fire safety policy covers emergency procedure, maintenance, training records, responsibilities and plan','Competent persons appointed to coordinate fire safety','Fire risk assessment recorded, actions prioritised and reviewed']),
+CG('الإنذار|Detection and warning','Cristal FireCheck §5.3',['Automatic detection covers escape routes, rooms opening onto them and high-risk areas','Manual call points at exits, at least one per floor, red, 1.4 m high, within 30 m travel','Sounders at least 75 dB at bed heads and 65 dB elsewhere','Back-up power supply for detection and warning','Domestic smoke alarms where cooking is allowed in rooms','System tested weekly with records and serviced quarterly by a competent engineer']),
+CG('معدات الإطفاء|Fire fighting equipment','Cristal FireCheck §5.4',['Extinguishers of suitable type and capacity; visible and signed','Extinguishers within 25 m of rooms, at least two per floor by exits, about 1 m from floor','Extinguishers checked weekly and maintained by competent persons','Fire service access checked daily; fire fighting facilities maintained','Fire blankets where cooking is permitted']),
+CG('إضاءة الطوارئ|Emergency lighting','Cristal FireCheck §5.5',['Emergency lighting on all escape routes, corridors, stairways and public rooms','Reliable back-up supply available immediately on mains failure']),
+CG('مسارات الهروب|Means of escape','Cristal FireCheck §5.6, 5.7',['Escape routes direct, adequate and with an exit to safety within 35 m','Another escape route available if one is affected; dead ends no longer than 10 m','Routes and final exits clear of obstruction and combustibles','Doors on escape routes open in the direction of escape; room doors open easily from inside','Final exit doors easy to open; handrails on stairways','Fire doors not wedged open; signs and notices legible and correct']),
+CG('التدريب والخطط|Training and emergency plans','Cristal FireCheck §5.8, 5.9, 5.18',['Fire safety training for all staff, refreshed, with records','Fire drills held and results recorded and actioned','Emergency plan recorded; staff, guests, agency staff and contractors informed','Special evacuation needs policy and personal evacuation plans']),
+CG('المناطق الخاصة|Laundry, kitchen, storage, electrical','Cristal FireCheck §5.10-5.15',['Laundry: chutes with smoke dampers, filters cleaned, no combustibles stored','Kitchen: suppression system or extinguishers and blankets; ducts and filters cleaned; isolation switches near an exit','Storage: combustibles away from heaters and electrics; storerooms with 60 minutes fire resistance','Electrical appliances maintained and portable equipment tested','Smoking policy; non-combustible ashtrays','Equipment maintained, cleaned and with safety cut-outs working; no portable heaters brought in']),
+CG('الأعمال والحرائق المتعمدة|Building work and arson','Cristal FireCheck §5.16, 5.17',['Hot work permit system; risk assessment reviewed for building work','Perimeter lit and secure; rubbish skips away from buildings','Flammable liquids and unused areas secured']),
+CG('الفحص والفصل|Inspection and fire separation','Cristal FireCheck §5.19-5.22',['Daily, weekly, monthly, quarterly, six-monthly and annual checks recorded and acted on','Holes in walls, ceilings and floors sealed with 30 minutes fire resistance','Stairways separated with 60 minutes; stair doors 30 minutes, self-closing and smoke stopping','High-risk rooms separated by 60 minutes construction; compartment walls continuous','Stair doors held open only by alarm-linked devices; long corridors subdivided','Lift entrapment procedure and lift signs; cladding on buildings over 18 m tested']));
+TPL.room=TPL.room.filter(x=>x.g.indexOf('حسب معيار')<0).concat(
+CG('الفراش|Bedding','Cristal RoomCheck - Bedding standards',['Mattress clean, undamaged and fully covered with a protective cover','Area under beds clean and free of dust and objects','Sheets and coverings clean and free of stains and damage','Linen changed on checkout, then every second day or on request','No signs of bed bugs; bed bug checks and staff training in place']),
+CG('بيئة الغرفة والأثاث|Room environment and furnishings','Cristal RoomCheck - Room environment and furnishing standards',['Carpets and rugs clean and undamaged; floor coverings not harbouring pests','Fittings and furniture clean, undamaged and movable for cleaning','No pests, droppings or animal hair','No mould; relative humidity below 60 percent (ideally 30-50)','Minibar cleaned with responsibility allocated; handle cleaned','TV remote, phone, light switches and AC controls cleaned','Luggage stand, headboard, wardrobes, upholstery, heaters and light fittings checked and clean']),
+CG('الغبار|Dusting','Cristal RoomCheck - Dusting standards',['Surfaces, light fittings and electrical equipment free of dust','Damp dusting used; vacuum cleaners fitted with filtration']),
+CG('الحمام|Bathroom','Cristal RoomCheck - Bathroom standards',['Tiles and floor free of cracks and gaps','Bath, basins and shower free of biofilm and scale (Legionella risk)','Toilet and bidet clean and undamaged; cleaned by a method preventing cross-contamination','Drains clean and not blocked; no pests','Bathroom ventilated, free of mould and damp','Towels and linen clean and undamaged; shower curtain clean and without mould','Glassware clean (UV or swab check) and replaced at every changeover']),
+CG('الأمتعة والنظافة|Belongings and housekeeping','Cristal RoomCheck - Personal belongings and cleaning protocols',['No residue from previous guest (hair, food, clothing)','Chemicals labelled with data sheets; staff trained','Documented room cleaning programme with training records','High contact surfaces (phones, remotes) in the cleaning programme','Quality control checks of rooms recorded']),
+CG('اختبار ATP|ATP cleanliness benchmark','Cristal RoomCheck - Cleanliness benchmarking',['ATP readings at bathroom sink, toilet seat, shower, phone, fridge handle, TV remote, door handle and glass: critical touch points 30 RLU or below','ATP readings on flooring 80 RLU or below']),
+CG('الحساسية|Allergy prevention','Cristal RoomCheck - Allergy prevention standards',['Non-smoking and pet-free rooms available on request','Dust-sensitive rooms: allergen-proof mattress, pillow and blanket covers, HEPA vacuum','Hypoallergenic amenities; minibar allergen labelling; air conditioning filters serviced']),
+CG('البروتوكولات الطارئة|Emergency protocols','Cristal RoomCheck - Emergency cleaning protocols',['Vomit or faecal clean-up: two pairs of gloves, about 5000 ppm bleach for 1 minute, no vacuuming, steam clean carpets at 71C','Norovirus: ill staff off 48 hours (food handlers 72 hours); infected guest laundry separated','Bed bugs: room taken out of service, adjacent rooms inspected, re-inspection at 48 hours, 72 hours, 14 and 28 days']),
+CG('جودة الغرفة|Guest room quality checklist','Cristal RoomCheck - Checklist examples',['Door lock, door and light switches work and are clean','Windows, glass and drapes clean and working; no cracks','Air conditioning or heat controls work; filters clean','Lamps, wall lights and bulbs work with correct wattage','Beds correctly made; pillows even; bedspreads clean and free of rips','Mattress firm and clean; mattress pad clean; upholstery in good condition','Walls free of cobwebs and damage; pictures and mirrors straight and clean','Furniture drawers slide easily; luggage rack and telephone clean','Toilet seat and under rim clean; commode flushes; no odours','Basin, pop-up stopper and underside clean; faucets not leaking; chrome bright','Tub grouting, tiles and shower rod in good condition; no water spots','Supply of towels and amenities correct']));
+const NG=(g,l)=>l.map(x=>I(x[2],x[2],'NFSA قائمة الفحص v4 — بند '+x[0]+(x[1]===1?' (تراخيص)':x[1]===2?' (مطابخ مركزية)':''),g));
+TPL.nfsa=[].concat(
+NG('1) الاشتراطات الصحية وتدريب العاملين|1) Hygiene rules and worker training',[[1,0,'العاملون يرتدون ملابس واقية نظيفة (قفازات، غطاء شعر ولحية، حذاء) بلا مجوهرات أو مستحضرات تجميل، ولا يدخلون مناطق التحضير بمتعلقاتهم الشخصية'],[2,0,'التزام العاملين بالممارسات الصحية (النظافة الشخصية وغسيل الأيدي بالطريقة والمعدل الصحيحين)'],[3,0,'العاملون يعرفون أعراض الحالات المرضية التي تستوجب الإبلاغ والاستبعاد من تداول الغذاء، وإجراء الاستبعاد والعودة مفعّل'],[4,0,'العاملون مدربون حسب مسئولياتهم وفق خطة التدريب']]),
+NG('2) الموقع والإنشاءات|2) Location and construction',[[5,1,'موقع المنشأة مناسب وبعيد عن مناطق التلوث مع احترازات عند الضرورة'],[6,1,'تصميم مناطق تداول الغذاء مطابق للرسم التخطيطي ولا يسمح بالتلوث العرضي (مع الفصل الزمني عند تطبيقه)'],[7,1,'الأرضيات والأسقف والجدران قوية وملساء وغير ماصة وسهلة التنظيف وخالية من الشقوق'],[8,1,'زوايا اتصال الأرضيات والحوائط سهلة التنظيف (مقعرة في الأماكن التي تُنظَّف رطبًا)'],[9,1,'الأبواب والنوافذ بحالة جيدة ومن مواد ملساء سهلة التنظيف وتسمح بالتنظيف الفعال'],[10,1,'مواسير وخطوط المرافق المكشوفة لا تعوق التنظيف ولا تركب على الأرضيات'],[11,1,'لا تمر مواسير الصرف الصحي فوق مناطق تداول الغذاء (أو تُعزل وتُحمى لمنع التنقيط)']]),
+NG('3) الإضاءة والتهوية|3) Lighting and ventilation',[[12,1,'إضاءة كافية تسمح بالرؤية الجيدة، سهلة التنظيف ومحمية من الكسر'],[13,1,'تهوية فعالة تتحكم في الحرارة والرطوبة والأبخرة والشحوم، سهلة التنظيف، دون سريان هواء من مناطق أكثر تلوثًا إلى أقل']]),
+NG('4) مرافق العاملين|4) Staff facilities',[[14,1,'أحواض غسيل أيدي مخصصة وكافية وسهلة الوصول ومزودة بصابون ومياه بحرارة مناسبة وتجفيف وحاويات'],[15,1,'حواجز Splash Guard للأحواض المجاورة للمعدات والأسطح الملامسة للغذاء'],[16,1,'أماكن مناسبة لإعاشة العاملين (خزانات وتغيير ملابس وتناول الطعام) مع فصل أماكن النوم عن التداول'],[17,1,'دورات مياه كافية، محكمة الغلق وذاتية الغلق، دون فتح مباشر على مناطق تداول الغذاء']]),
+NG('5) التوريدات والاستلام|5) Supplies and receiving',[[18,0,'جميع موردي المواد الخام والمنتجات الغذائية مسجلون لدى الهيئة'],[19,0,'موردو المواد الملامسة للغذاء مسجلون لدى الهيئة مع شهادات صلاحية للمستورد'],[20,0,'الاستلام والفحص بطريقة صحيحة وفق إجراء الاستلام (المبرد على 5°م أو أقل، والمجمد على -12°م أو أقل عند الاستلام)'],[21,1,'أدوات ومعدات استلام مناسبة (ثرمومترات ومناضد وتروليات)'],[22,1,'وسائل نقل الغذاء مناسبة ونظيفة وتحقق درجة الحرارة المناسبة']]),
+NG('6) التخزين|6) Storage',[[23,1,'أماكن ومعدات التخزين (جاف، جاف بارد، مبرد، مجمد) مناسبة لطبيعة وحجم التشغيل'],[24,1,'وحدات وغرف التبريد والتجميد بحالة جيدة (أبواب وأرفف وأسطح وستائر وجوانات)'],[25,1,'وسيلة لعرض حرارة الهواء خارج وحدات التبريد/التجميد، وأدوات قياس وتسجيل الحرارة والرطوبة بالمخازن الجافة'],[26,0,'حرارة الأغذية المبردة لا تزيد عن 5°م'],[27,0,'حرارة الأغذية المجمدة لا تزيد عن -18°م وحرارة ورطوبة المخازن الجافة مناسبة حسب العبوات'],[28,0,'اشتراطات تخزين جيدة بكل المخازن (بلا تكدس، ارتفاع عن الأرض، بعيدًا عن الحائط، FIFO أو FEFO)'],[29,0,'توسيم كل المواد والمنتجات ببياناتها كاملة (الاسم، الصلاحية، تاريخ الفتح والتحضير)'],[30,0,'فصل وتمييز المنتجات المنتهية أو التالفة أو المستدعاة عن الصالحة'],[31,0,'لا توجد مواد منتهية الصلاحية أو عليها علامات فساد'],[32,0,'مواد التعبئة والمواد أحادية الاستخدام والأقمشة الملامسة للغذاء مخزنة بطريقة تحميها من التلوث'],[33,0,'المواد الكيميائية مخزنة بطريقة صحيحة (منفصلة، مقيدة الوصول، محكمة الغلق، عبوات أصلية أو موسومة)']]),
+NG('7) مصادر المياه والثلج|7) Water and ice sources',[[34,1,'مياه صالحة للشرب والغسيل والتطهير مع تحاليل للمياه إذا كان المصدر غير عمومي'],[35,1,'خزانات المياه (إن وجدت) من مواد مناسبة وسهلة التنظيف'],[36,1,'الثلج من مياه صالحة للشرب أو من مصادر معتمدة، والتعامل معه ومع ماكينة الثلج بطريقة تمنع التلوث مع جاروف مناسب']]),
+NG('8) أنظمة الصرف والسباكة|8) Drainage and plumbing',[[37,1,'بالوعات ومجاري الصرف كافية وفعالة وميول الأرضيات تساعد على الصرف الذاتي'],[38,1,'مصائد الشحوم (إن وجدت) في مكان لا يسبب التلوث أثناء التنظيف'],[39,1,'الأحواض والمعدات متصلة بالصرف بطريقة غير مباشرة (فجوة هوائية Air Gap أو Air Break)'],[40,1,'أنظمة الصرف مزودة بمصيدة مائية P-trap لمنع الروائح والغازات والحشرات'],[41,1,'مصادر مياه ساخنة كافية تصل للمعدات والأحواض التي تتطلبها']]),
+NG('9) المعدات والأدوات|9) Equipment and utensils',[[42,1,'الأسطح الملامسة للغذاء من مواد آمنة وملساء وغير متآكلة وغير ماصة وسهلة التنظيف'],[43,1,'المسافات بين المعدات الثابتة والأرضيات والحوائط محكمة أو كافية للتنظيف، أو المعدات سهلة الحركة'],[44,1,'معدات وأدوات التبريد والإذابة والحفظ وإعادة التسخين والعرض والعمليات الخاصة مناسبة ومتوفرة'],[45,1,'أجهزة القياس والمراقبة (ثرمومترات وغيرها) متوفرة حسب طبيعة التشغيل'],[46,0,'معايرة الأجهزة والمعدات المستخدمة للقياس والتحكم (ثرمومترات وأجهزة ضخ المحاليل)'],[47,0,'صيانة دورية للمعدات واستخدام مواد تشحيم ذات رتبة غذائية']]),
+NG('10) تداول وتحضير الغذاء|10) Food handling and preparation',[[48,0,'التحكم في الممارسات التي تسبب التلوث العرضي أثناء التداول'],[49,0,'التحكم في مسببات الحساسية والمخاطر الكيميائية وفق خطة HACCP'],[50,0,'التحكم في المخاطر الفيزيائية وفق خطة HACCP'],[51,0,'غسيل الخضروات والفاكهة بطريقة صحيحة والتطهير بالمطهرات المناسبة وفق تعليمات المصنع'],[52,0,'التحكم في حرارة وزمن الأغذية عالية الخطورة (TCS) أثناء التجهيز والإعداد، مع إجراءات تصحيحية'],[53,0,'إذابة المجمدات بطريقة صحيحة (داخل الثلاجة أو تحت ماء جارٍ لا يزيد عن 21°م أو بالميكروويف أو كجزء من الطهي)'],[54,0,'الالتزام بدرجات حرارة الطهي حسب نوع الغذاء، مع إجراءات تصحيحية'],[55,0,'إعادة تسخين الغذاء إلى 74°م في المركز لمدة 15 ثانية (أو مرجعية علمية معتمدة)'],[56,0,'تبريد الغذاء الساخن: 21°م خلال ساعتين ثم 5°م خلال أربع ساعات إضافية، 6 ساعات كحد أقصى (أو مرجعية معتمدة)'],[57,0,'حفظ أغذية TCS: ساخنة 57°م أو أعلى، وباردة 5°م أو أقل (أو مرجعية معتمدة)'],[58,0,'إشعار للمستهلك في قوائم الطعام عند تقديم أغذية غير مكتملة الطهي مع الإفصاح عن المخاطر'],[59,0,'تداول الأدوات والمعدات بطريقة تمنع تلوثها أو تلوث المنتج الغذائي']]),
+NG('11) عرض وتقديم الغذاء|11) Food display and service',[[60,0,'المنتجات المعروضة غير المعبأة محمية من التلوث (مغطاة أو Sneeze Guard)'],[61,0,'المنتجات المعروضة عليها بطاقات (الاسم وتاريخ التحضير أو الإنتاج والصلاحية؛ البوفيه يكتفى بالاسم)'],[62,0,'الأغذية المعروضة مبردة لا تزيد حرارتها عن 5°م'],[63,0,'الأغذية المعروضة ساخنة لا تقل حرارتها عن 57°م'],[64,0,'الأغذية المعروضة دون تحكم في الحرارة تُعرض 4 ساعات كحد أقصى (5°م أو أقل أو 57°م أو أعلى عند البدء) ثم يُتخلص من المتبقي']]),
+NG('12) التنظيف والتطهير|12) Cleaning and disinfection',[[65,0,'خطة النظافة العامة مفعلة (المعدات والأدوات والأسطح ومناطق التداول) وأدوات النظافة في أماكن مخصصة'],[66,0,'المواد الكيميائية للتنظيف والتطهير مناسبة للغرض وتتداول وفق تعليمات المصنع'],[67,1,'أماكن مخصصة لتخزين الأدوات النظيفة وغير النظيفة مع فصل كافٍ'],[68,1,'ثرمومترات أو مقياس حرارة قصوى أو شرائط اختبار للتحقق من حرارة التطهير بالحرارة، وشرائط لتركيز المطهرات الكيميائية'],[69,0,'التنظيف والتطهير (يدوي أو ميكانيكي) بطريقة صحيحة: الحرارة وتركيز المطهرات وزمن التلامس'],[70,1,'أحواض ثلاثية أو ثنائية أو آليات مناسبة للغسيل والشطف والتطهير اليدوي'],[71,1,'معدات الغسيل والتطهير الميكانيكية مزودة بثرمومترات أو لمبة بيان عند بلوغ الحرارة المطلوبة'],[72,1,'حوض واحد على الأقل لغسيل أدوات التنظيف (Mop Sink) متصل بالصرف']]),
+NG('13) إدارة المخلفات|13) Waste management',[[73,1,'حاويات مخلفات بحالة جيدة وسهلة التنظيف ومانعة للتسرب ومقاومة للحشرات، بأغطية لا تفتح باليد وبعدد كافٍ'],[74,0,'التخلص من المخلفات بطريقة صحيحة ودورية مع تنظيف الحاويات ووعاء مناسب لمخلفات الزيوت والدهون'],[75,1,'أكياس أو صناديق أو غرف تجميع المخلفات بحالة جيدة ومحكمة الغلق ولا تسمح بدخول الآفات']]),
+NG('14) مكافحة الآفات|14) Pest control',[[76,1,'إحكام غلق جميع الأماكن بلا فتحات تسمح بدخول الآفات، مع حماية مناسبة على النوافذ وفتحات التهوية (ستائر هوائية أو سلك ضيق)'],[77,1,'الأبواب الخارجية لمناطق التجهيز ذاتية الغلق ومزودة بستائر هوائية أو بلاستيكية عند الحاجة'],[78,0,'استخدام مواد ومصائد مرخصة وفق خطة المكافحة، دون طعوم سامة داخل مناطق التداول، مع سجلات متابعة'],[79,0,'عدم وجود حشرات أو آثارها داخل المنشأة'],[80,0,'عدم وجود حيوانات أو آفات (بخلاف الحشرات) أو آثارها'],[81,0,'المعدات والأدوات غير المستخدمة نظيفة ولا تشكل مأوى للآفات']]),
+NG('15) المستندات|15) Documents',[[82,1,'خطة سلامة غذاء عامة مبنية على HACCP (تحليل المخاطر، CCPs، الحدود الحرجة، المراقبة، التصحيح، التحقق، السجلات) مع سجلات CCPs وOPRPs'],[83,1,'إجراء تدريب العاملين على أساسيات سلامة الغذاء والنظافة الشخصية مع نماذج وسجلات'],[84,1,'إجراء للتنظيف والتطهير مع صحائف البيانات الفنية للمواد الكيميائية ونماذج وسجلات'],[85,1,'إجراء للصيانة الدورية مع ما يفيد أن الشحوم والزيوت ذات رتبة غذائية ونماذج وسجلات'],[86,1,'إجراء لمكافحة الآفات (مخطط توزيع وتعاقد خارجي وإخطارات تسجيل المبيدات) مع سجلات'],[87,1,'إجراء لإدارة المخلفات مع التعاقد مع شركة مرخصة لمخلفات الزيوت والدهون'],[88,1,'إجراء للمراجعة الداخلية وعدم المطابقة والإجراءات التصحيحية مع سجلات'],[89,1,'إجراء لاعتماد الموردين وفحص واستلام الخامات والتعامل مع المرتجعات مع سجلات'],[90,1,'سجلات متابعة حرارة المخازن والوحدات (جاف، جاف بارد، مبرد، مجمد) ورطوبة المخازن الجافة'],[91,1,'إجراءات الطهي وإعادة التسخين والتبريد والحفظ والعرض (بارد وساخن) والإذابة والعرض دون تحكم، مع سجلات'],[92,1,'إجراء للتعامل مع الشكاوى المتعلقة بالغذاء مع سجلات'],[93,1,'إجراء للحالات المرضية مع شهادات صحية سارية لجميع متداولي الغذاء'],[94,1,'سياسة زائرين (استبيان الحالة المرضية وتعليمات الدخول وملابس واقية) مع سجلات'],[95,1,'خطة معايرة للأجهزة (ثرمومترات وأجهزة ضخ المواد الكيميائية) مع شهادات خارجية وسجلات داخلية'],[96,2,'إجراء لتتبع واسترجاع المواد الخام والمنتجات وسحبها من الموزعين والأسواق مع تجربة اختبار الكفاءة']]));
+let ckPh={};async function pickCk(inp,i){const f=inp.files[0];if(!f){delete ckPh[i];return}ckPh[i]=await shrink(f)}
+const TT={cold:['tcold',v=>v<=5],frz:['tfrz',v=>v<=-18],hot:['thot',v=>v>=57]};
+const LIM={cold:5,frz:-18,hot:57};
+const CKT={poul:['cpoul',74],gro:['cgro',68],whole:['cwhole',63],veg:['cveg',57],reh:['creh',74]};
+const devs=()=>s.devs.filter(d=>(d.h||'h1')===curH);
+let tsub='dev',tses=new Date().getHours()<14?'am':'pm';
+const hm=ts=>{const d=new Date(ts);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const fmtEl=ms=>Math.floor(ms/36e5)+':'+String(Math.floor(ms%36e5/6e4)).padStart(2,'0');
+const deptOpts=()=>Object.keys(D).map(k=>'<option value="'+k+'">'+dn(k)+'</option>').join('');
+const numIn=id=>'<input id="'+id+'" type="number" step="0.1" inputmode="decimal" dir="ltr" placeholder="°C">';
+const byName=()=>ME.name||ME.email||'';
+const autoNote=(id,d,loc,dp,sr,no)=>DB.doc('notes/'+id).set({id,ph:[],d,loc:loc||'',dp:[dp],date:TODAY,st:'open',ca:'',rp:false,by:byName(),no,src:sr,h:curH});
+function spark(v,lim){if(v.length<2)return '';const w=120,h=32,mn=Math.min(...v,lim),mx=Math.max(...v,lim),r=(mx-mn)||1,X=i=>i*(w/(v.length-1)),Y=z=>h-((z-mn)/r)*(h-4)-2;return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" style="flex:none"><line x1="0" x2="'+w+'" y1="'+Y(lim)+'" y2="'+Y(lim)+'" stroke="var(--bad)" stroke-dasharray="3"/><polyline fill="none" stroke="var(--pri2)" stroke-width="2" points="'+v.map((z,i)=>X(i)+','+Y(z)).join(' ')+'"/></svg>'}
+function tmpDay(a){if(!a.length)return '';const T=a.filter(c=>c.kind==='temp'),Cl=a.filter(c=>c.kind==='cool'),Ck=a.filter(c=>c.kind==='cook'),Ex=a.filter(c=>c.kind==='ext');let o='';
+ if(T.length)o+='<p class="meta"><b>'+t('tmp')+'</b> ('+T.length+')</p>'+T.map(c=>'<div class="meta" style="color:'+(c.ok?'var(--ink)':'var(--bad)')+'">'+(c.ok?'✓':'✗')+' '+e(c.unit)+' — '+c.val+'°C ('+c.time+(c.ses?' '+t(c.ses==='am'?'ses1':'ses2'):'')+')</div>').join('');
+ if(Cl.length)o+='<p class="meta"><b>'+t('scool')+'</b></p>'+Cl.map(c=>'<div class="meta">'+e(c.food)+': '+c.t0+'°C → '+(c.t1!=null?c.t1+'°C '+(c.ok1?'✓':'✗'):'—')+' → '+(c.t2!=null?c.t2+'°C '+(c.ok2?'✓':'✗'):'—')+'</div>').join('');
+ if(Ck.length)o+='<p class="meta"><b>'+t('scook')+'</b></p>'+Ck.map(c=>'<div class="meta" style="color:'+(c.ok?'var(--ink)':'var(--bad)')+'">'+(c.ok?'✓':'✗')+' '+e(c.food)+' — '+c.val+'°C / '+(CKT[c.ct]?CKT[c.ct][1]:'')+'°C</div>').join('');
+ if(Ex.length)o+='<p class="meta"><b>🏛 '+t('ext')+'</b></p>'+Ex.map(c=>'<div class="meta">'+e(c.auth)+' — '+t('xt_'+c.vt)+' — <b>'+t('xr_'+c.res)+'</b>'+(c.score!=null?' ('+c.score+'%)':'')+(c.insp?' — '+e(c.insp):'')+'</div>'+(c.note?'<div class="meta">'+e(c.note)+'</div>':'')).join('');
+ return o}
+function tmp(){return '<div class="chips" style="margin-bottom:14px">'+[['dev','sdev'],['cool','scool'],['cook','scook']].map(x=>'<button class="chip'+(tsub===x[0]?' on':'')+'" onclick="tsub=\''+x[0]+'\';R()">'+t(x[1])+'</button>').join('')+'</div>'+(tsub==='dev'?tDev():tsub==='cool'?tCool():tCook())}
+function tDev(){const dv=devs(),T=s.checks.filter(c=>c.kind==='temp'),td=T.filter(c=>c.date===TODAY);
+ const rows=dv.map(d=>{const vals=T.filter(c=>c.dev===d.id).sort((a,b)=>a.id-b.id).slice(-10).map(c=>c.val),mine=td.filter(c=>c.dev===d.id&&c.ses===tses);
+  return '<div class="note"><b>'+e(d.name)+'</b><span class="tag" style="background:var(--mut)">'+t(TT[d.type][0])+'</span>'+(ADM?'<button class="del noprint" style="margin-inline-start:10px" onclick="delDev(\''+d.id+'\')">'+t('del')+'</button>':'')+'<div class="meta">'+dn(d.dp)+'</div>'+
+  mine.map(c=>'<div class="meta" style="color:'+(c.ok?'var(--ok)':'var(--bad)')+'"><b>'+(c.ok?'✓':'✗')+' '+c.val+'°C</b> ('+c.time+')</div>').join('')+'<div class="row" style="margin-top:8px">'+numIn('dv-'+d.id)+spark(vals,LIM[d.type])+'</div></div>'}).join('');
+ return '<div class="card"><h2>'+t('sdev')+'</h2><div class="chips" style="margin-bottom:6px">'+['am','pm'].map(x=>'<button class="chip'+(tses===x?' on':'')+'" onclick="tses=\''+x+'\';R()">'+t(x==='am'?'ses1':'ses2')+'</button>').join('')+'</div>'+(rows||'<div class="empty">'+t('nodev')+'</div>')+(dv.length?'<button class="btn" onclick="saveAllTemps()">'+t('savall')+'</button>':'')+'</div>'+
+ (ADM?'<div class="card"><h2>'+t('adev')+'</h2><label>'+t('dnm')+'</label><input id="dnm_"><label>'+t('ttp')+'</label><select id="dty_">'+Object.keys(TT).map(k=>'<option value="'+k+'">'+t(TT[k][0])+'</option>').join('')+'</select><label>'+t('dept')+'</label><select id="ddp_">'+deptOpts()+'</select><button class="btn" onclick="addDev()">'+t('adev')+'</button></div>':'')+
+ '<div class="card"><h2>'+t('qr')+'</h2><label>'+t('tun')+'</label><input id="tu_"><label>'+t('ttp')+'</label><select id="tt_">'+Object.keys(TT).map(k=>'<option value="'+k+'">'+t(TT[k][0])+'</option>').join('')+'</select><label>'+t('dept')+'</label><select id="td_">'+deptOpts()+'</select><label>'+t('tval')+'</label>'+numIn('tv_')+'<button class="btn" onclick="saveTmp()">'+t('savt')+'</button></div>'+
+ '<div class="card"><h2>'+t('tmp')+' — '+TODAY+'</h2>'+(td.sort((a,b)=>b.id-a.id).map(c=>'<div class="note"><b>'+e(c.unit)+' — '+c.val+'°C</b><span class="tag '+(c.ok?'closed':'open')+'">'+t(c.ok?'ok1':'tout')+'</span><div class="meta">'+t(TT[c.type][0])+' | '+dn(c.dp)+' | '+c.time+(c.ses?' | '+t(c.ses==='am'?'ses1':'ses2'):'')+' | '+e(c.by||'')+'</div></div>').join('')||'<div class="empty">'+t('empty')+'</div>')+'</div>'}
+async function addDev(){const n=document.getElementById('dnm_').value.trim();if(!n)return toast(t('need'));const l=s.devs.concat([{id:'d'+Date.now(),name:n,type:document.getElementById('dty_').value,dp:document.getElementById('ddp_').value,h:curH}]);try{await DB.doc('settings/devices').set({list:l});s.devs=l;toast(t('saved'));R()}catch(_){toast('Not saved')}}
+async function delDev(id){if(!confirm(t('cdel')))return;const l=s.devs.filter(d=>d.id!==id);try{await DB.doc('settings/devices').set({list:l});s.devs=l;R()}catch(_){toast('Not saved')}}
+async function saveAllTemps(){const tm=hm(Date.now()),base=Date.now();let n=0,no=nextNo();
+ try{for(const d of devs()){const el=document.getElementById('dv-'+d.id),v=el?parseFloat(el.value):NaN;if(isNaN(v))continue;const id=base+n*2,ok=TT[d.type][1](v);n++;
+  await DB.doc('checks/'+id).set({id,kind:'temp',date:TODAY,time:tm,ses:tses,unit:d.name,dev:d.id,type:d.type,dp:d.dp,val:v,ok,by:byName(),h:curH});
+  if(!ok)await autoNote(id+1,d.name+': '+v+'°C ('+t(TT[d.type][0])+')',d.name,d.dp,'temp',no++)}
+ if(!n)return toast(t('need'));toast(t('saved'));R()}catch(_){toast('Not saved')}}
+async function saveTmp(){const u=document.getElementById('tu_').value.trim(),ty=document.getElementById('tt_').value,dp=document.getElementById('td_').value,v=parseFloat(document.getElementById('tv_').value);if(!u||isNaN(v))return toast(t('need'));
+ const ok=TT[ty][1](v),id=Date.now();
+ try{await DB.doc('checks/'+id).set({id,kind:'temp',date:TODAY,time:hm(id),ses:tses,unit:u,type:ty,dp,val:v,ok,by:byName(),h:curH});
+ if(!ok)await autoNote(id+1,u+': '+v+'°C ('+t(TT[ty][0])+')',u,dp,'temp',nextNo());
+ toast(t('saved'));R()}catch(_){toast('Not saved')}}
+function tCool(){const now=Date.now(),cl=s.checks.filter(c=>c.kind==='cool').sort((a,b)=>b.id-a.id),act=cl.filter(c=>!c.done&&now-c.start<864e5),don=cl.filter(c=>c.done&&c.date===TODAY);
+ const st=(c,n,h)=>{const v=c['t'+n],ok=c['ok'+n],lbl=n===1?'stg1':'stg2';if(v!=null)return '<div class="meta" style="color:'+(ok?'var(--ok)':'var(--bad)')+'"><b>'+(ok?'✓':'✗')+' '+t(lbl)+' — '+v+'°C</b> ('+hm(c['t'+n+'ts'])+')</div>';const over=(now-c.start)>h*36e5;return '<div class="meta" style="color:'+(over?'var(--bad)':'var(--mut)')+'">'+(over?'⚠ '+t(n===1?'over2':'over6'):t(lbl))+'</div><div class="row" style="margin-top:6px">'+numIn('c'+n+'-'+c.id)+'<button class="btn" style="margin:0;padding:11px 16px" onclick="coolRead('+c.id+','+n+')">'+t('sv')+'</button></div>'};
+ const item=c=>'<div class="note"><b>'+e(c.food)+'</b><span class="tag" style="background:var(--mut)">'+dn(c.dp)+'</span><div class="meta">'+t('startc')+' '+hm(c.start)+' — '+c.t0+'°C'+(c.done?'':' | '+t('elp')+' '+fmtEl(now-c.start))+'</div>'+st(c,1,2)+st(c,2,6)+'</div>';
+ return '<div class="card"><h2>'+t('scool')+'</h2><label>'+t('food')+'</label><input id="cf_"><label>'+t('dept')+'</label><select id="cdp_">'+deptOpts()+'</select><label>'+t('t0')+'</label>'+numIn('ct0_')+'<button class="btn" onclick="coolStart()">'+t('startc')+'</button><p class="meta">'+t('coolref')+'</p></div>'+
+ '<div class="card"><h2>'+t('act')+' ('+act.length+')</h2>'+(act.map(item).join('')||'<div class="empty">'+t('empty')+'</div>')+'</div>'+(don.length?'<div class="card"><h2>'+t('done')+'</h2>'+don.map(item).join('')+'</div>':'')}
+async function coolStart(){const f=document.getElementById('cf_').value.trim(),v=parseFloat(document.getElementById('ct0_').value),dp=document.getElementById('cdp_').value;if(!f||isNaN(v))return toast(t('need'));const id=Date.now();
+ try{await DB.doc('checks/'+id).set({id,kind:'cool',date:TODAY,start:id,food:f,dp,t0:v,t1:null,t2:null,ok1:null,ok2:null,done:false,by:byName(),h:curH});toast(t('saved'));R()}catch(_){toast('Not saved')}}
+async function coolRead(id,n){const c=s.checks.find(x=>x.id===id),el=document.getElementById('c'+n+'-'+id),v=el?parseFloat(el.value):NaN;if(!c||isNaN(v))return toast(t('need'));
+ const now=Date.now(),ok=v<=(n===1?21:5)&&(now-c.start)<=(n===1?2:6)*36e5,u=n===1?{t1:v,t1ts:now,ok1:ok}:{t2:v,t2ts:now,ok2:ok,done:true};
+ try{await DB.doc('checks/'+id).update(u);if(!ok)await autoNote(now,t('scool')+': '+c.food+' — '+t(n===1?'stg1':'stg2')+' ('+v+'°C, '+fmtEl(now-c.start)+')','',c.dp,'cool',nextNo());toast(t('saved'));R()}catch(_){toast('Not saved')}}
+function tCook(){const h=s.checks.filter(c=>c.kind==='cook'&&c.date===TODAY).sort((a,b)=>b.id-a.id);
+ return '<div class="card"><h2>'+t('scook')+'</h2><label>'+t('food')+'</label><input id="kf_"><label>'+t('dept')+'</label><select id="kdp_">'+deptOpts()+'</select><label>'+t('ctype')+'</label><select id="kt_">'+Object.keys(CKT).map(k=>'<option value="'+k+'">'+t(CKT[k][0])+'</option>').join('')+'</select><label>'+t('probe')+'</label>'+numIn('kv_')+'<button class="btn" onclick="cookSave()">'+t('savk')+'</button><p class="meta">'+t('cookref')+'</p></div>'+
+ '<div class="card"><h2>'+t('scook')+' — '+TODAY+'</h2>'+(h.map(c=>'<div class="note"><b>'+e(c.food)+' — '+c.val+'°C</b><span class="tag '+(c.ok?'closed':'open')+'">'+t(c.ok?'ok1':'tout')+'</span><div class="meta">'+(CKT[c.ct]?t(CKT[c.ct][0]):'')+' | '+dn(c.dp)+' | '+c.time+' | '+e(c.by||'')+'</div></div>').join('')||'<div class="empty">'+t('empty')+'</div>')+'</div>'}
+async function cookSave(){const f=document.getElementById('kf_').value.trim(),ct=document.getElementById('kt_').value,dp=document.getElementById('kdp_').value,v=parseFloat(document.getElementById('kv_').value);if(!f||isNaN(v))return toast(t('need'));
+ const ok=v>=CKT[ct][1],id=Date.now();
+ try{await DB.doc('checks/'+id).set({id,kind:'cook',date:TODAY,time:hm(id),food:f,dp,ct,val:v,ok,by:byName(),h:curH});
+ if(!ok)await autoNote(id+1,t('scook')+': '+f+' — '+v+'°C ('+t(CKT[ct][0])+')','',dp,'cook',nextNo());
+ toast(t('saved'));R()}catch(_){toast('Not saved')}}
+let busy=false;
+['addNote','addR','saveChk','saveAllTemps','saveTmp','saveExt','coolStart','cookSave','saveClose','saveEdit'].forEach(n=>{const f=window[n];if(typeof f!=='function')return;window[n]=function(){if(busy)return;busy=true;return Promise.resolve(f.apply(this,arguments)).finally(()=>{busy=false})}});
+setInterval(()=>{if(gate==='ok'&&tab==='tmp'&&tsub==='cool'){const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))R()}},60000);
+const AUTH_L=['NFSA','SFDA','وزارة الصحة','وزارة السياحة','الدفاع المدني','Highfield','EOS','E-CRISTAL','Preverisk','ISO 22000 (جهة المنح)','شركة التأمين'];
+const RC={pass:'closed',cond:'purch',fail:'open',na:''};
+let extF=[],pendExt=[];
+const exts=()=>s.checks.filter(c=>c.kind==='ext').sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.id-a.id);
+const sevCol=v=>v==='crit'?'var(--bad)':v==='maj'?'var(--buy)':'var(--mut)';
+function fHTML(){return extF.map((f,i)=>'<div class="note"><b>'+e(f.d)+'</b><span class="tag" style="background:'+sevCol(f.sev)+'">'+t('sv_'+f.sev)+'</span><div class="meta">'+dn(f.dp)+(f.ow?' | 👤 '+e(f.ow):'')+(f.dl?' | 📅 '+f.dl:'')+'</div><button class="del" onclick="extDelF('+i+')">'+t('del')+'</button></div>').join('')||'<div class="meta">'+t('xfl')+'</div>'}
+function drawF(){const b=document.getElementById('extfl');if(b)b.innerHTML=fHTML()}
+function extAddF(){const d=document.getElementById('fd_').value.trim();if(!d)return toast(t('need'));extF.push({d,sev:document.getElementById('fs_').value,dp:document.getElementById('fdp_').value,dl:document.getElementById('fdl_').value,ow:document.getElementById('fow_').value.trim()});['fd_','fdl_','fow_'].forEach(i=>{document.getElementById(i).value=''});drawF()}
+function extDelF(i){extF.splice(i,1);drawF()}
+async function extPick(inp){const o=[];for(const f of [...inp.files].slice(0,5)){const d=await shrink(f);if(d)o.push(d)}pendExt=o;const b=document.getElementById('exth');if(b)b.innerHTML=o.map(d=>'<img src="'+d+'" alt="">').join('')}
+function ext(){const al=[...new Set(AUTH_L.concat(exts().map(c=>c.auth)))];
+ return '<div class="card"><h2>🏛 '+t('ext')+'</h2><label>'+t('xa')+'</label><input id="xa_" list="xal"><datalist id="xal">'+al.map(a=>'<option value="'+e(a)+'">').join('')+'</datalist><label>'+t('date')+'</label><input type="date" id="xd_" value="'+TODAY+'"><label>'+t('xi')+'</label><input id="xi_"><label>'+t('xt')+'</label><select id="xt_">'+['rout','foll','comp','cert','audit'].map(k=>'<option value="'+k+'">'+t('xt_'+k)+'</option>').join('')+'</select><label>'+t('xr')+'</label><select id="xr_">'+['pass','cond','fail','na'].map(k=>'<option value="'+k+'"'+(k==='na'?' selected':'')+'>'+t('xr_'+k)+'</option>').join('')+'</select><label>'+t('xs')+'</label><input id="xs_" type="number" min="0" max="100" step="0.1" inputmode="decimal" dir="ltr"><label>'+t('xn')+'</label><input type="date" id="xn_"><label>'+t('xnote')+'</label><textarea id="xnote_"></textarea><label>'+t('xrep')+'</label><input type="file" accept="image/*" multiple onchange="extPick(this)"><div id="exth" class="thumbs"></div></div>'+
+ '<div class="card"><h2>'+t('xfind')+'</h2><label>'+t('xfd')+'</label><textarea id="fd_" style="min-height:70px"></textarea><div class="row"><div><label>'+t('xsev')+'</label><select id="fs_"><option value="crit">'+t('sv_crit')+'</option><option value="maj" selected>'+t('sv_maj')+'</option><option value="min">'+t('sv_min')+'</option></select></div><div><label>'+t('dept')+'</label><select id="fdp_">'+deptOpts()+'</select></div></div><div class="row"><div><label>'+t('own')+'</label><input id="fow_"></div><div><label>'+t('dl')+'</label><input type="date" id="fdl_"></div></div><button class="btn alt" style="margin-top:14px" onclick="extAddF()">+ '+t('xaddf')+'</button><div id="extfl" style="margin-top:12px">'+fHTML()+'</div><button class="btn" onclick="saveExt()">'+t('xsave')+'</button></div>'+
+ '<div class="card"><h2>'+t('xhist')+'</h2>'+(exts().map(extHTML).join('')||'<div class="empty">'+t('empty')+'</div>')+'</div>'}
+async function saveExt(){const au=document.getElementById('xa_').value.trim(),dt=document.getElementById('xd_').value||TODAY;if(!au)return toast(t('need'));
+ const id=Date.now(),sc=parseFloat(document.getElementById('xs_').value),by=byName();let no=nextNo();
+ try{await DB.doc('checks/'+id).set({id,kind:'ext',date:dt,auth:au,insp:document.getElementById('xi_').value.trim(),vt:document.getElementById('xt_').value,res:document.getElementById('xr_').value,score:isNaN(sc)?null:Math.max(0,Math.min(100,sc)),nv:document.getElementById('xn_').value,note:document.getElementById('xnote_').value.trim(),ph:pendExt,by,h:curH});
+ let k=1;for(const f of extF){await DB.doc('notes/'+(id+k)).set({id:id+k,ph:[],d:'['+au+'] '+f.d,loc:'',dp:[f.dp],date:dt,st:'open',ca:'',rp:false,by,no:no++,src:'ext',ext:id,sev:f.sev,ow:f.ow,dl:f.dl,h:curH});k++}
+ extF=[];pendExt=[];toast(t('saved'));R()}catch(_){toast('Not saved')}}
+function extHTML(c){const fn=s.notes.filter(n=>n.ext===c.id),cl=fn.filter(n=>n.st==='closed').length;
+ return '<div class="note"><b>'+e(c.auth)+'</b>'+(RC[c.res]?'<span class="tag '+RC[c.res]+'">'+t('xr_'+c.res)+'</span>':'<span class="tag" style="background:var(--mut)">'+t('xr_'+c.res)+'</span>')+(c.score!=null?'<span class="tag" style="background:var(--pri2)">'+c.score+'%</span>':'')+'<div class="meta">'+c.date+' | '+t('xt_'+c.vt)+(c.insp?' | '+e(c.insp):'')+' | '+e(c.by||'')+'</div>'+(c.note?'<div class="meta">'+e(c.note)+'</div>':'')+'<div class="meta">'+t('xcnt')+': '+fn.length+' ('+t('closed')+': '+cl+')</div>'+(c.nv?'<div class="meta">📅 '+t('xnext')+': '+c.nv+'</div>':'')+
+ ((c.ph||[]).length?'<div class="thumbs">'+c.ph.map(p=>'<img src="'+src(p)+'" alt="">').join('')+'</div>':'')+(ADM?'<button class="del noprint" style="margin-inline-end:14px" onclick="extEdit('+c.id+')">'+t('edt')+'</button><button class="del noprint" onclick="extDel('+c.id+')">'+t('del')+'</button><div class="noprint" id="xe-'+c.id+'"></div>':'')+'</div>'}
+function extEdit(id){const c=s.checks.find(x=>x.id===id);if(!c)return;document.getElementById('xe-'+id).innerHTML='<label>'+t('xr')+'</label><select id="er-'+id+'">'+['pass','cond','fail','na'].map(k=>'<option value="'+k+'"'+(c.res===k?' selected':'')+'>'+t('xr_'+k)+'</option>').join('')+'</select><label>'+t('xs')+'</label><input id="es-'+id+'" type="number" min="0" max="100" step="0.1" value="'+(c.score==null?'':c.score)+'"><label>'+t('xn')+'</label><input type="date" id="en-'+id+'" value="'+(c.nv||'')+'"><label>'+t('xnote')+'</label><textarea id="eN-'+id+'">'+e(c.note||'')+'</textarea><button class="btn" style="margin-top:8px" onclick="extSaveE('+id+')">'+t('sv')+'</button>'}
+async function extSaveE(id){const sc=parseFloat(document.getElementById('es-'+id).value);try{await DB.doc('checks/'+id).update({res:document.getElementById('er-'+id).value,score:isNaN(sc)?null:Math.max(0,Math.min(100,sc)),nv:document.getElementById('en-'+id).value,note:document.getElementById('eN-'+id).value.trim()});toast(t('saved'));R()}catch(_){toast('Not saved')}}
+function extDel(id){if(confirm(t('cdel')))DB.doc('checks/'+id).delete()}
+let cd='kit';
+const getTpl=k=>(s.tpl&&s.tpl[k])||TPL[k]||[];
+const nextNo=()=>Math.max(0,...s.notes.map(x=>x.no||0))+1;
+const isLate=n=>n.st!=='closed'&&(n.dl?TODAY>n.dl:(new Date(TODAY)-new Date(n.date))/864e5>=7);
+function ageTag(n){let o='';if(n.src==='ext')o+='<div class="meta">🏛 '+t('ext')+(n.sev?' — <b style="color:'+(n.sev==='crit'?'var(--bad)':n.sev==='maj'?'var(--buy)':'var(--mut)')+'">'+t('sv_'+n.sev)+'</b>':'')+'</div>';if(n.ow||n.dl)o+='<div class="meta">'+(n.ow?'👤 '+e(n.ow):'')+(n.ow&&n.dl?' | ':'')+(n.dl?'📅 '+n.dl:'')+'</div>';
+ if(n.cb)o+='<div class="meta">✔ '+t('cby')+': '+e(n.cb)+(n.cd?' — '+n.cd:'')+'</div>';if(n.eb)o+='<div class="meta">✎ '+t('edby')+': '+e(n.eb)+'</div>';if(n.ro)o+='<div class="meta">↻ '+t('rop')+' ×'+n.ro+'</div>';
+ if(n.st==='closed')return o;const d=Math.floor((new Date(TODAY)-new Date(n.date))/864e5),lt=isLate(n);let x='';
+ if(n.dl){const r=Math.floor((new Date(n.dl)-new Date(TODAY))/864e5);x=r<0?(-r)+' '+t('days')+' '+t('pastdl'):r+' '+t('days')+' '+t('leftdl')}else if(d>=1){x=d+' '+t('days')+(d>=7?' — '+t('late'):'')}
+ return o+(x?'<div class="meta" style="color:'+(lt?'var(--bad)':'var(--mut)')+'"><b>'+(lt?'⚠ ':'')+x+'</b></div>':'')}
+function sumHTML(N){const r=Object.keys(D).map(k=>{const a=N.filter(n=>n.dp.includes(k));return[k,a.length,a.filter(n=>n.st==='closed').length]}).filter(x=>x[1]);if(!r.length)return '';return '<table style="width:100%;font-size:13px;margin-top:8px;border-collapse:collapse"><tr><th style="text-align:start">'+t('dept')+'</th><th>'+t('total')+'</th><th>'+t('closed')+'</th><th>'+t('open')+'</th></tr>'+r.map(x=>'<tr style="text-align:center"><td style="text-align:start">'+dn(x[0])+'</td><td>'+x[1]+'</td><td>'+x[2]+'</td><td>'+(x[1]-x[2])+'</td></tr><tr><td colspan="4"><div style="height:7px;background:var(--line);border-radius:5px"><div style="width:'+Math.round(x[2]/x[1]*100)+'%;height:7px;background:var(--ok);border-radius:5px"></div></div></td></tr>').join('')+'</table>'}
+const sigHTML=()=>'<div style="display:flex;gap:16px;margin-top:22px"><div style="flex:1;border-top:1.5px solid var(--ink);padding-top:6px;font-size:13px">'+t('insg')+': '+e(ME?(ME.name||ME.email):'')+'</div><div style="flex:1;border-top:1.5px solid var(--ink);padding-top:6px;font-size:13px">'+t('mgr')+'</div></div>';
+function chkHTML(c){return '<div class="note"><b>'+dn(c.dp)+' — '+t('chk')+': '+c.score+'%</b><div class="meta">'+t('ok1')+': '+c.y+' | '+t('no1')+': '+c.n+((c.res||[]).some(x=>x.v==='n'&&x.p)?' | ⚑ '+(c.res||[]).filter(x=>x.v==='n'&&x.p).length:'')+(c.loc?' | '+e(c.loc):'')+' | '+e(c.by||'')+'</div>'+(c.note?'<div class="meta">'+e(c.note)+'</div>':'')+(c.res||[]).filter(x=>x.v==='n').map(x=>'<div class="meta" style="color:var(--bad)">✗ '+(x.p?'⚑ ':'')+e(x.t)+(x.c?' — '+e(x.c):'')+(x.r?' ('+e(x.r)+')':'')+'</div>').join('')+'</div>'}
+function chk(){const it=getTpl(cd),h=s.checks.filter(c=>!c.kind&&c.date===TODAY);
+ return '<div class="card"><h2>'+t('chk')+'</h2><label>'+t('dept')+'</label><select onchange="cd=this.value;ckPh={};R()">'+CLALL().map(k=>'<option value="'+k+'"'+(cd===k?' selected':'')+'>'+dn(k)+'</option>').join('')+'</select>'+
+ '<div class="row" style="margin:12px 0 4px"><input id="ckl" placeholder="'+t('loc')+'"><button class="btn alt" onclick="allOk()">✓ '+t('allok')+'</button></div>'+it.map((x,i)=>(x.g&&(i===0||it[i-1].g!==x.g)?'<h2 style="margin-top:20px;color:var(--pri2)">'+e(x.g.split('|')[ar()?0:1])+'</h2>':'')+'<div class="note"><b>'+(i+1)+'. '+e(ar()?x.a:(x.e||x.a))+'</b>'+(x.p?' <span class="tag" style="background:var(--bad)">⚑ '+t('prio')+'</span>':'')+(x.r?'<div class="meta">'+t('ref')+': '+e(x.r)+'</div>':'')+'<div class="chips" style="margin-top:8px">'+[['y','ok1'],['n','no1'],['na','na1']].map(v=>'<label class="chip" style="margin:0"><input type="radio" name="ck'+i+'" value="'+v[0]+'">'+t(v[1])+'</label>').join('')+'</div><div id="cp-'+i+'" style="display:none"><label>'+t('ncm')+'</label><textarea id="cc-'+i+'" style="min-height:60px"></textarea><label>📷</label><input type="file" accept="image/*" onchange="pickCk(this,'+i+')"></div>'+(ADM?'<button class="del" onclick="delItem('+i+')">'+t('del')+'</button>':'')+'</div>').join('')+
+ '<label>'+t('nts')+'</label><textarea id="ckn"></textarea><button class="btn" onclick="saveChk()">'+t('savc')+'</button></div>'+
+ (ADM?'<div class="card"><h2>'+t('addit')+'</h2><label>'+t('itx')+'</label><input id="ait"><label>'+t('ref')+'</label><input id="air"><button class="btn" onclick="addItem()">'+t('addit')+'</button> <button class="btn alt" style="margin-top:16px" onclick="resetTpl()">'+t('rst')+'</button></div>':'')+
+ '<div class="card"><h2>'+t('chk')+' — '+TODAY+'</h2>'+(h.map(chkHTML).join('')||'<div class="empty">'+t('empty')+'</div>')+'</div>'}
+async function saveChk(){const it=getTpl(cd),res=it.map((x,i)=>{const r=document.querySelector('input[name=ck'+i+']:checked');return{t:x.a,r:x.r||'',v:r?r.value:'',i,p:x.p?1:0,c:(r&&r.value==='n')?((document.getElementById('cc-'+i)||{}).value||'').trim():''}}).filter(x=>x.v);
+ if(!res.length)return toast(t('need'));const un=it.length-res.length;if(un>0&&!confirm(un+' '+t('unans')))return;
+ const y=res.filter(x=>x.v==='y').length,n=res.filter(x=>x.v==='n').length,id=Date.now(),by=ME.name||ME.email||'';let no=nextNo();const ckl=((document.getElementById('ckl')||{}).value||'').trim();const rk=new Set();s.checks.filter(c=>!c.kind&&c.dp===cd).forEach(c=>(c.res||[]).forEach(r=>{if(r.v==='n')rk.add(r.t)}));
+ try{await DB.doc('checks/'+id).set({id,date:TODAY,dp:cd,res,y,n,score:(y+n)?Math.round(y/(y+n)*100):100,note:document.getElementById('ckn').value.trim(),loc:ckl,by,h:curH});
+ let k=1;for(const x of res.filter(z=>z.v==='n')){await DB.doc('notes/'+(id+k)).set({id:id+k,ph:ckPh[x.i]?[ckPh[x.i]]:[],d:x.t+(x.c?' — '+x.c:''),loc:ckl,dp:[CLDEP[cd]||cd],date:TODAY,st:'open',ca:'',rp:rk.has(x.t),by,no:no++,src:'check',h:curH});k++}ckPh={};
+ toast(t('saved'));R()}catch(_){toast('Not saved')}}
+async function addItem(){const tx=document.getElementById('ait').value.trim();if(!tx)return;const r=document.getElementById('air').value.trim();s.tpl=Object.assign({},s.tpl||{});s.tpl[cd]=getTpl(cd).concat([I(tx,tx,r)]);try{await DB.doc('settings/tpl').set(s.tpl);toast(t('saved'));R()}catch(_){toast('Not saved')}}
+async function resetTpl(){if(!s.tpl||!s.tpl[cd])return;s.tpl=Object.assign({},s.tpl);delete s.tpl[cd];try{await DB.doc('settings/tpl').set(s.tpl);toast(t('saved'));R()}catch(_){toast('Not saved')}}
+async function delItem(i){s.tpl=Object.assign({},s.tpl||{});const a=getTpl(cd).slice();a.splice(i,1);s.tpl[cd]=a;try{await DB.doc('settings/tpl').set(s.tpl);R()}catch(_){toast('Not saved')}}
+function editNote(id){const n=s.notes.find(x=>x.id===id);if(!n)return;document.getElementById('ed-'+id).innerHTML='<label>'+t('desc')+'</label><textarea id="ex-'+id+'">'+e(n.d)+'</textarea><label>'+t('loc')+'</label><input id="el-'+id+'" value="'+e(n.loc||'')+'"><label>'+t('own')+'</label><input id="eo-'+id+'" value="'+e(n.ow||'')+'"><label>'+t('dl')+'</label><input type="date" id="ed2-'+id+'" value="'+(n.dl||'')+'"><button class="btn" style="margin-top:8px" onclick="saveEdit('+id+')">'+t('sv')+'</button>'}
+async function saveEdit(id){try{await DB.doc('notes/'+id).update({d:document.getElementById('ex-'+id).value.trim(),loc:document.getElementById('el-'+id).value.trim(),ow:document.getElementById('eo-'+id).value.trim(),dl:document.getElementById('ed2-'+id).value,eb:ME.name||ME.email||'',et:Date.now()});toast(t('saved'));R()}catch(_){toast('Not saved')}}
+async function cleanOld(){if(!confirm(t('cln2')))return;const c=new Date();c.setDate(c.getDate()-90);const cut=iso(c);try{for(const n of RAW.notes)if(n.date<cut&&n.ph&&n.ph.length)await DB.doc('notes/'+n.id).update({ph:[]});for(const r of RAW.recv)if(r.date<cut&&r.ph)await DB.doc('recv/'+r.id).update({ph:''});for(const c of RAW.checks)if(c.kind==='ext'&&c.date<cut&&c.ph&&c.ph.length)await DB.doc('checks/'+c.id).update({ph:[]});toast(t('cdone'))}catch(_){toast('Not saved')}}
+function recvHTML(r){return '<div class="note">'+(r.ph?'<img src="'+src(r.ph)+'" alt="">':'')+'<b>'+e(r.co)+' — '+e(r.pr)+'</b><div class="meta">'+e(r.rj)+'</div><div class="meta">'+e(r.sg)+'</div></div>'}
+let rm='month',rd=TODAY,rmo=TODAY.slice(0,7),rst='',rq='';
+const rng=()=>rm==='day'?[rd,rd]:[rmo+'-01',rmo+'-31'];
+function rep(){const [a,b]=rng(),N=s.notes.filter(n=>n.date>=a&&n.date<=b&&(!rst||n.st===rst)&&(!rq||(n.d+' '+(n.loc||'')).toLowerCase().includes(rq))),V=s.recv.filter(r=>r.date>=a&&r.date<=b),c={closed:0,open:0,purch:0};N.forEach(x=>c[x.st]++);
+ const C=s.checks.filter(c=>c.date>=a&&c.date<=b&&!c.kind),TP=s.checks.filter(c=>c.date>=a&&c.date<=b&&c.kind),days=[...new Set(N.map(n=>n.date).concat(V.map(r=>r.date),C.map(c=>c.date),TP.map(c=>c.date)))].sort();
+ return '<div class="card noprint"><div class="row">'+['day','month'].map(k=>'<button class="btn '+(rm===k?'':'alt')+'" style="margin:0" onclick="rm=\''+k+'\';R()">'+t(k==='day'?'dy':'mo')+'</button>').join('')+'</div>'+(rm==='day'?'<label>'+t('date')+'</label><input type="date" value="'+rd+'" onchange="rd=this.value||TODAY;R()">':'<label>'+t('mo')+'</label><input type="month" value="'+rmo+'" onchange="rmo=this.value||TODAY.slice(0,7);R()">')+'<div class="row" style="margin-top:12px"><select onchange="rst=this.value;R()"><option value="">'+t('allst')+'</option>'+ST.map(k=>'<option value="'+k+'"'+(rst===k?' selected':'')+'>'+t(k)+'</option>').join('')+'</select><input placeholder="'+t('srch')+'" value="'+e(rq)+'" onchange="rq=this.value.toLowerCase();R()"></div><div class="row" style="margin-top:14px"><button class="btn" style="margin:0" onclick="pdf()">'+t('pdf')+'</button><button class="btn alt" onclick="const o=[f.from,f.to];[f.from,f.to]=rng();csv(\'n\');[f.from,f.to]=o">'+t('xls')+'</button></div></div>'+
+ '<div class="card" id="rpt"><div class="blk"><div style="display:flex;align-items:center;gap:12px">'+logoImg()+'<div><h2 style="margin:0">'+e(s.hotel||'Hotel')+'</h2><div class="meta">'+e(appName())+' — '+t('rtt')+' '+(rm==='day'?rd:rmo)+'</div></div></div><p class="meta">'+t('cnt')+': '+N.length+' — '+ST.map(k=>t(k)+': '+c[k]).join(' · ')+'</p>'+sumHTML(N)+sigHTML()+'</div>'+
+ (days.length?days.map(d=>{const dn_=N.filter(n=>n.date===d),dv=V.filter(r=>r.date===d);return '<div class="blk"><h2 style="margin-top:8px;border-bottom:2px solid var(--pri)">'+d+'</h2>'+dn_.map(n=>noteHTML(n,true)).join('')+(dv.length?'<p class="meta"><b>'+t('rcv')+'</b></p>'+dv.map(recvHTML).join(''):'')+C.filter(c=>c.date===d).map(chkHTML).join('')+tmpDay(TP.filter(c=>c.date===d))+'</div>'}).join(''):'<div class="empty">'+t('empty')+'</div>')+'</div>'}
+function recv(){const a=s.recv.filter(inR);
+ return '<div class="card"><h2>'+t('rcv')+'</h2><label>'+t('ph')+'</label><input type="file" accept="image/*" onchange="pick(this,false)"><div class="thumbs" id="thr"></div><label>'+t('co')+'</label><input id="rc"><label>'+t('prod')+'</label><input id="rp"><label>'+t('rej')+'</label><textarea id="rr"></textarea><label>'+t('sig')+'</label><input id="rs" placeholder="'+t('sigph')+'"><button class="btn" onclick="addR()">'+t('savr')+'</button></div>'+
+ '<div class="card"><h2>'+t('rlog')+' ('+a.length+')</h2><div class="row" style="margin-bottom:8px"><button class="btn alt" onclick="csv(\'r\')">'+t('xls')+'</button><button class="btn alt" onclick="tab=\'rep\';R();pdf()">'+t('pdf')+'</button></div>'+dates()+
+ (a.length?a.map(r=>'<div class="note">'+(r.ph?'<img src="'+src(r.ph)+'" alt="">':'')+'<b>'+e(r.co)+' — '+e(r.pr)+'</b><div class="meta">'+e(r.rj)+'</div><div class="meta">'+e(r.sg)+' | '+r.date+'</div>'+(ADM?'<button class="del" onclick="delR('+r.id+')">'+t('del')+'</button>':'')+'</div>').join(''):'<div class="empty">'+t('empty')+'</div>')+'</div>'}
+async function addR(){const co=document.getElementById('rc').value.trim(),pr=document.getElementById('rp').value.trim();if(!co||!pr)return toast(t('needr'));
+ const id=Date.now(),ph=(await upl(pendR?[pendR]:[]))[0]||'';
+ try{await DB.doc('recv/'+id).set({id,ph,co,pr,rj:document.getElementById('rr').value.trim(),sg:document.getElementById('rs').value.trim(),date:TODAY,h:curH});pendR='';toast(t('saved'));R()}catch(_){toast('Not saved')}}
+function csv(k){const q=v=>'"'+String(v).replace(/"/g,'""')+'"';let rows;
+ if(k==='n')rows=[['No','Date','Note','Location','Departments','Status','Repeated','Corrective action','Closed on','Source','Severity']].concat(s.notes.filter(inR).map(n=>[n.no||'',n.date,n.d,n.loc,n.dp.map(x=>D[x][1]).join('; '),n.st,n.rp?'Yes':'No',n.ca||'',n.cd||'',n.src||'',n.sev||'']));
+ else rows=[['Date','Supplier','Product','Rejection reasons','Signature']].concat(s.recv.filter(inR).map(r=>[r.date,r.co,r.pr,r.rj,r.sg]));
+ const txt='\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n'),b=new Blob([txt],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='quality_'+(k==='n'?'notes':'receiving')+'_'+TODAY+'.csv';document.body.appendChild(a);a.click();a.remove();toast(t('saved'))}
+function R(){offl();document.title=(s.hotel?s.hotel+' — ':'')+appName();document.documentElement.lang=s.lang;document.documentElement.dir=ar()?'rtl':'ltr';
+ document.getElementById('app').innerHTML=head()+(gate==='ok'?'<main>'+({home,insp,chk,tmp,ext,rep,recv,team}[tab]||home)()+'</main>'+fab()+nav():(gate==='auth'?authMain():gate==='ver'?verMain():gateMain()));
+ document.querySelectorAll('.chip input').forEach(i=>i.addEventListener('change',()=>{if(/^ck\d+$/.test(i.name)){const b=document.getElementById('cp-'+i.name.slice(2));if(b)b.style.display=document.querySelector('input[name='+i.name+']:checked').value==='n'?'block':'none'}if(i.name==='st'){const b=document.getElementById('cabox');if(b)b.style.display=document.querySelector('input[name=st]:checked').value==='closed'?'block':'none'}if(i.type==='radio')document.querySelectorAll('input[name='+i.name+']').forEach(r=>r.parentNode.classList.toggle('on',r.checked));else i.parentNode.classList.toggle('on',i.checked)}))}
+function gateMain(){const m={load:t('gl'),nodb:t('gn'),nov:t('gv'),pend:t('gp'),none:t('gr')};return '<main><div class="card" style="text-align:center"><h2>'+t('gt')+'</h2><p>'+m[gate]+'</p>'+(gate==='none'?'<button class="btn" onclick="reqAccess()">'+t('gb')+'</button>':'')+'</div></main>'}
+function team(){return '<div class="card"><h2>'+t('tq')+' ('+reqs.length+')</h2>'+(reqs.length?reqs.map(r=>'<div class="note"><b>'+e(r.name||r.email||r.id)+'</b><div class="meta">'+e(r.email||'')+'</div><div class="row" style="margin-top:8px"><button class="btn" style="margin:0" onclick="appv(\''+r.id+'\')">'+t('ap')+'</button><button class="btn alt" onclick="DB.doc(\'requests/'+r.id+'\').delete()">'+t('rj')+'</button></div></div>').join(''):'<div class="empty">'+t('empty')+'</div>')+'</div><div class="card"><h2>'+t('tm')+' ('+appr.length+')</h2>'+appr.map(a=>'<div class="note"><b>'+e(a.name||a.email||a.id)+'</b>'+(a.role==='manager'?'<span class="tag closed">'+t('mgr')+'</span>':'')+'<div class="meta">'+e(a.email||'')+'</div>'+(a.role==='manager'?'':'<button class="del" onclick="DB.doc(\'approved/'+a.id+'\').delete()">'+t('rm')+'</button>')+'</div>').join('')+'</div><div class="card"><h2>'+t('brand')+'</h2><label>'+t('appn')+'</label><input id="bn" value="'+e(s.brand.name||'')+'" placeholder="Quality Inspection"><label>'+t('logo')+' — '+e(s.hotel||'')+'</label><input type="file" accept="image/*" onchange="pickLogo(this)"><div id="lgp" class="thumbs"></div><div class="row"><button class="btn" onclick="saveBrand()">'+t('sv')+'</button>'+((s.brand.logos&&s.brand.logos[curH])?'<button class="btn alt" style="margin-top:18px" onclick="saveBrand(true)">'+t('rmlogo')+'</button>':'')+'</div></div><div class="card"><h2>'+t('bk')+'</h2><p class="meta">'+t('bkd')+'</p><div class="row"><button class="btn" onclick="backup(true)">'+t('bk1')+'</button><button class="btn alt" style="margin-top:16px" onclick="backup(false)">'+t('bk2')+'</button></div></div><div class="card"><h2>'+t('cln')+'</h2><p class="meta">'+t('cln2')+'</p><button class="btn" onclick="cleanOld()">'+t('cln')+'</button></div><p class="meta">'+t('sh')+'</p>'}
+async function appv(id){const r=reqs.find(x=>x.id===id);if(!r)return;try{await DB.doc('approved/'+id).set({name:r.name||'',email:r.email||'',role:'inspector',ts:Date.now()});await DB.doc('requests/'+id).delete();toast(t('saved'))}catch(_){toast('Not saved')}}
+async function reqAccess(){try{await DB.doc('requests/'+ME.id).set({name:ME.name||'',email:ME.email||'',ts:Date.now()});toast(t('saved'))}catch(_){gate='nov';R()}}
+function thIcon(){const v=localStorage.getItem('qi-th')||'';return v==='dark'?'🌙':v==='light'?'☀️':'◐'}
+function togTheme(){const o=['','dark','light'],c=localStorage.getItem('qi-th')||'',v=o[(o.indexOf(c)+1)%3];try{localStorage.setItem('qi-th',v)}catch(_){}if(v)document.documentElement.setAttribute('data-theme',v);else document.documentElement.removeAttribute('data-theme');R()}
+try{const v=localStorage.getItem('qi-th');if(v)document.documentElement.setAttribute('data-theme',v)}catch(_){}
+const fab=()=>(tab==='home'||tab==='rep')?'<button class="fab noprint" aria-label="+" onclick="tab=\'insp\';R()">+</button>':'';
+function offl(){const o=document.getElementById('off');if(!o)return;o.textContent=t('offl');o.style.display=navigator.onLine?'none':'block'}
+addEventListener('online',offl);addEventListener('offline',offl);
+document.addEventListener('click',ev=>{const i=ev.target.closest&&ev.target.closest('.note img,.thumbs img');if(!i)return;const d=document.createElement('div');d.className='lb';d.innerHTML='<img src="'+i.src+'" alt="">';d.onclick=()=>d.remove();document.body.appendChild(d)});
+function backup(ph){const o={exported:new Date().toISOString(),hotels:HL(),tpl:s.tpl,notes:RAW.notes,recv:RAW.recv,checks:RAW.checks};if(!ph){o.notes=o.notes.map(n=>Object.assign({},n,{ph:[]}));o.recv=o.recv.map(r=>Object.assign({},r,{ph:''}))}
+ const b=new Blob([JSON.stringify(o)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='quality_backup_'+TODAY+'.json';document.body.appendChild(a);a.click();a.remove();toast(t('saved'))}
+let hT,started=false,reqSt=false,apSt=false,gotA=false;
+const appName=()=>s.brand.name||'Quality Inspection';
+const logoImg=()=>{const l=s.brand.logos&&s.brand.logos[curH];return l?'<img src="'+l+'" alt="" style="width:46px;height:46px;border-radius:13px;object-fit:cover;background:#fff;flex:none">':logo};
+let pendLogo='';
+function shrinkN(file,max){return new Promise(r=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/png'))};im.onerror=()=>r('');im.src=fr.result};fr.readAsDataURL(file)})}
+async function pickLogo(inp){const f=inp.files[0];if(!f)return;pendLogo=await shrinkN(f,160);const b=document.getElementById('lgp');if(b)b.innerHTML=pendLogo?'<img src="'+pendLogo+'" alt="" style="width:64px;height:64px;border-radius:14px;object-fit:cover">':''}
+async function saveBrand(rm){const logos=Object.assign({},s.brand.logos||{});if(rm)delete logos[curH];else if(pendLogo)logos[curH]=pendLogo;try{await DB.doc('settings/brand').set({name:document.getElementById('bn').value.trim(),logos});pendLogo='';toast(t('saved'));R()}catch(_){toast('Not saved')}}
+const ACC=['teal','blue','olive','purple'];
+function applyAcc(){try{document.documentElement.setAttribute('data-accent',localStorage.getItem('qi-c')||'teal')}catch(_){}}
+function cycAcc(){let c='teal';try{c=localStorage.getItem('qi-c')||'teal'}catch(_){}const v=ACC[(ACC.indexOf(c)+1)%ACC.length];try{localStorage.setItem('qi-c',v)}catch(_){}applyAcc();R()}
+applyAcc();
+const HL=()=>s.hotels.length?s.hotels:[{id:'h1',name:legacyName}];
+function applyH(){const f=x=>(x.h||'h1')===curH;s.notes=RAW.notes.filter(f);s.recv=RAW.recv.filter(f);s.checks=RAW.checks.filter(f);const h=HL().find(x=>x.id===curH)||HL()[0];s.hotel=h?h.name:legacyName}
+function hotelSet(v){s.hotels=HL().map(x=>x.id===curH?{id:x.id,name:v}:x);applyH();const h=document.getElementById('ht');if(h)h.textContent=v||'Hotel';clearTimeout(hT);const l=s.hotels;hT=setTimeout(()=>DB&&DB.doc('settings/hotels').set({list:l}).catch(()=>{}),600)}
+function switchH(id){curH=id;try{localStorage.setItem('qi-h',id)}catch(_){}applyH();R()}
+function addHotel(){const n=prompt(t('hph'));if(!n)return;const id='h'+Date.now(),l=HL().concat([{id,name:n}]);s.hotels=l;curH=id;try{localStorage.setItem('qi-h',id)}catch(_){}DB.doc('settings/hotels').set({list:l}).catch(()=>{});applyH();R()}
+function hRef(){applyH();const h=document.getElementById('ht'),i=document.getElementById('hn');if(h)h.textContent=s.hotel||'Hotel';if(document.activeElement&&document.activeElement.id==='hn')return;if(i)i.value=s.hotel;ref()}
+function ref(){if(gate==='ok'&&(tab==='insp'||tab==='recv'||tab==='chk'||tab==='ext'))return;if(gate==='ok'&&tab==='tmp'&&[...document.querySelectorAll('#app input,#app textarea')].some(i=>i.value&&i.type!=='file'))return;const a=document.activeElement;if(a&&a.id!=='hn'&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;R()}
+function calc(){if(!gotA)return;const g=apSt?'ok':reqSt?'pend':'none';if(g!==gate){gate=g;if(g==='ok')start();R()}}
+function start(){if(started)return;started=true;
+ DB.collection('notes').onSnapshot(x=>{RAW.notes=x.docs.map(d=>d.data()).sort((a,b)=>b.id-a.id);applyH();ref()},()=>{});
+ DB.collection('recv').onSnapshot(x=>{RAW.recv=x.docs.map(d=>d.data()).sort((a,b)=>b.id-a.id);applyH();ref()},()=>{});
+ DB.collection('checks').onSnapshot(x=>{RAW.checks=x.docs.map(d=>d.data()).sort((a,b)=>b.id-a.id);applyH();ref()},()=>{});
+ DB.doc('settings/tpl').onSnapshot(x=>{s.tpl=x.exists?x.data():null;ref()},()=>{});
+ DB.doc('settings/main').onSnapshot(x=>{legacyName=x.exists?(x.data().hotel||''):'';hRef()},()=>{});
+ DB.doc('settings/brand').onSnapshot(x=>{s.brand=x.exists?Object.assign({name:'',logos:{}},x.data()):{name:'',logos:{}};hRef()},()=>{});
+ DB.doc('settings/devices').onSnapshot(x=>{s.devs=(x.exists&&x.data().list)||[];ref()},()=>{});
+ DB.doc('settings/hotels').onSnapshot(x=>{s.hotels=(x.exists&&x.data().list)||[];hRef()},()=>{});
+ if(ADM){DB.collection('requests').onSnapshot(x=>{reqs=x.docs.map(d=>Object.assign({id:d.id},d.data()));ref()},()=>{});DB.collection('approved').onSnapshot(x=>{appr=x.docs.map(d=>Object.assign({id:d.id},d.data()));ref()},()=>{})}}
 
-const seedState = () => ({
-  notifications: 2,
-  archive: [],
-  users: [
-    { id: "U-1", name: "Karim Saqer", email: "quality@hotel.com", role: "SUPER_ADMIN", dept: "All", active: true }
-  ],
-  inspections: [
-    { id: "INS-101", type: "Food Safety Inspection", dept: "Main Kitchen", auditor: "Quality Inspector", score: 96, date: "2026-12-20", notes: "NFSA & ISO 22000 verified" }
-  ],
-  findings: [
-    { id: "FND-201", title: "Label missing on prep tray", dept: "Pastry", severity: "Major", owner: "Pastry Chef", due: "2026-12-28", status: "Open", root: "Shift handover", action: "Relabel & train" }
-  ],
-  receiving: [
-    { id: "RCV-1", product: "Salmon Fillet", batch: "B-901", supplier: "AquaFresh", dept: "Cold Room", qty: 18, expiry: "2026-12-30", status: "Accepted" },
-    { id: "RCV-2", product: "Olive Oil", batch: "B-412", supplier: "MedSupply", dept: "Dry Store", qty: 40, expiry: "2027-04-15", status: "Accepted" }
-  ],
-  audit: [
-    { time: new Date().toISOString(), user: "System", action: "INIT", module: "App", details: "Initialized Quality Inspection v2" }
-  ],
-  firebaseConfig: null
-});
-
-let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || seedState();
-const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-
-async function syncDoc(col, docItem) {
-  if (!db || !auth?.currentUser) return;
-  try {
-    await db.collection(col).doc(String(docItem.id)).set(docItem, { merge: true });
-  } catch (err) {
-    console.warn("Firestore sync skipped:", err.message);
-  }
-}
-
-async function pullFirebaseData() {
-  if (!db || !auth?.currentUser) return;
-  const cols = ["inspections", "findings", "receiving", "users", "audit"];
-  for (const col of cols) {
-    try {
-      const snap = await db.collection(col).limit(200).get();
-      if (!snap.empty) {
-        const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        const map = new Map(state[col].map(x => [String(x.id), x]));
-        items.forEach(x => map.set(String(x.id), x));
-        state[col] = Array.from(map.values());
-      }
-    } catch (err) {
-      console.warn("Pull error on", col, err.message);
-    }
-  }
-  save();
-  renderAll();
-}
-
-function initFirebase(cfg) {
-  if (!cfg || !cfg.apiKey || !cfg.projectId || !window.firebase) return;
-  if (!firebase.apps.length) firebase.initializeApp(cfg);
-  auth = firebase.auth();
-  db = firebase.firestore();
-  document.getElementById("fbStatus").textContent = `🔥 ${cfg.projectId}`;
-  auth.onAuthStateChanged(async (user) => {
-    document.getElementById("fbStatus").textContent = user ? `🔥 ${user.email}` : `🔥 ${cfg.projectId} (Signed out)`;
-    if (user) await pullFirebaseData();
-  });
-}
-
-function logAudit(action, module, details) {
-  const entry = {
-    id: "AUD-" + Date.now(),
-    time: new Date().toLocaleString("en-GB", { timeZone: TZ }),
-    user: auth?.currentUser?.email || state.users[0]?.name || "User",
-    action, module, details
-  };
-  state.audit.unshift(entry);
-  state.notifications += 1;
-  save();
-  syncDoc("audit", entry);
-}
-
-function getExpiryMeta(expiryISO) {
-  const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
-  const todayStr = fmt.format(new Date());
-  const toDayMs = (s) => {
-    const [y, m, d] = s.split("-").map(Number);
-    return Date.UTC(y, m - 1, d);
-  };
-  const days = Math.round((toDayMs(expiryISO) - toDayMs(todayStr)) / 86400000);
-  if (days < 0) return { days, label: "EXPIRED", cls: "b-darkred" };
-  if (days <= 7) return { days, label: "RED (0-7d)", cls: "b-red" };
-  if (days <= 30) return { days, label: "YELLOW (8-30d)", cls: "b-yellow" };
-  return { days, label: "GREEN (>30d)", cls: "b-green" };
-}
-
-function renderAll() {
-  const q = (document.getElementById("globalSearch").value || "").toLowerCase().trim();
-  const deptFilter = (document.getElementById("repDeptFilter").value || "").toLowerCase().trim();
-
-  const fInsp = state.inspections.filter(x => (!deptFilter || x.dept.toLowerCase().includes(deptFilter)) && (!q || JSON.stringify(x).toLowerCase().includes(q)));
-  const fFind = state.findings.filter(x => (!deptFilter || x.dept.toLowerCase().includes(deptFilter)) && (!q || JSON.stringify(x).toLowerCase().includes(q)));
-  const fRecv = state.receiving
-    .filter(x => (!deptFilter || x.dept.toLowerCase().includes(deptFilter)) && (!q || JSON.stringify(x).toLowerCase().includes(q)))
-    .sort((a, b) => a.expiry.localeCompare(b.expiry));
-
-  const expStats = fRecv.reduce((acc, r) => {
-    const m = getExpiryMeta(r.expiry);
-    acc.total++;
-    if (m.days < 0) acc.expired++;
-    else if (m.days <= 7) acc.red++;
-    else if (m.days <= 30) acc.yellow++;
-    else acc.green++;
-    return acc;
-  }, { total: 0, green: 0, yellow: 0, red: 0, expired: 0 });
-
-  const avgScore = fInsp.length ? (fInsp.reduce((s, x) => s + Number(x.score || 0), 0) / fInsp.length).toFixed(1) : "0.0";
-  const openFind = fFind.filter(x => x.status !== "Closed").length;
-  const critFind = fFind.filter(x => x.severity === "Critical").length;
-
-  document.getElementById("notifCount").textContent = `🔔 ${state.notifications}`;
-  document.getElementById("kpiGrid").innerHTML = [
-    ["Total Inspections", fInsp.length],
-    ["Compliance Rate", `${avgScore}%`],
-    ["Open Findings", openFind],
-    ["Critical Findings", critFind],
-    ["Batches (FEFO)", expStats.total],
-    ["Yellow (8-30d)", expStats.yellow],
-    ["Red (0-7d)", expStats.red],
-    ["Expired", expStats.expired]
-  ].map(([l, v]) => `<div class="card" style="margin:0"><div class="kpi-lbl">${l}</div><div class="kpi-val">${v}</div></div>`).join("");
-
-  document.getElementById("expiryTableBody").innerHTML = fRecv.map(r => {
-    const m = getExpiryMeta(r.expiry);
-    return `<tr>
-      <td>${r.product}</td><td>${r.batch}</td><td>${r.supplier}</td><td>${r.dept}</td>
-      <td>${r.expiry}</td><td>${m.days}d</td><td><span class="badge ${m.cls}">${m.label}</span></td>
-      <td><button class="btn" onclick="quarantineBatch('${r.id}')">Quarantine</button></td>
-    </tr>`;
-  }).join("");
-
-  document.getElementById("recvTableBody").innerHTML = fRecv.map(r => {
-    const m = getExpiryMeta(r.expiry);
-    return `<tr><td>${r.product}</td><td>${r.batch}</td><td>${r.supplier}</td><td>${r.qty}</td><td>${r.expiry}</td><td>${m.days}d</td><td><span class="badge ${m.cls}">${r.status}</span></td></tr>`;
-  }).join("");
-
-  document.getElementById("inspTableBody").innerHTML = fInsp.map(x =>
-    `<tr><td>${x.id}</td><td>${x.type}</td><td>${x.dept}</td><td>${x.auditor}</td><td>${x.score}%</td><td>${x.date}</td></tr>`
-  ).join("");
-
-  document.getElementById("findTableBody").innerHTML = fFind.map(x =>
-    `<tr><td>${x.id}</td><td>${x.title}</td><td>${x.dept}</td><td>${x.severity}</td><td>${x.owner}</td><td>${x.due}</td><td>${x.status}</td>
-     <td><button class="btn" onclick="closeFinding('${x.id}')">Close</button></td></tr>`
-  ).join("");
-
-  document.getElementById("usersTableBody").innerHTML = state.users.map(u =>
-    `<tr><td>${u.name}</td><td>${u.email}</td><td>${u.role}</td><td>${u.dept}</td><td>${u.active ? "Active" : "Disabled"}</td>
-     <td><button class="btn" onclick="toggleUser('${u.id}')">Toggle</button></td></tr>`
-  ).join("");
-
-  document.getElementById("auditTableBody").innerHTML = state.audit.map(a =>
-    `<tr><td>${a.time}</td><td>${a.user}</td><td>${a.action}</td><td>${a.module}</td><td>${a.details}</td></tr>`
-  ).join("");
-
-  document.getElementById("reportArchive").innerHTML = state.archive.length
-    ? "Archive: " + state.archive.map(a => `<span class="chip">${a.ref} (${a.date})</span>`).join(" ")
-    : "No archived reports yet.";
-}
-
-window.quarantineBatch = (id) => {
-  const r = state.receiving.find(x => x.id === id);
-  if (!r) return;
-  r.status = "Quarantined";
-  save();
-  syncDoc("receiving", r);
-  logAudit("QUARANTINE", "Receiving", `${r.product} batch ${r.batch}`);
-  renderAll();
-};
-window.closeFinding = (id) => {
-  const f = state.findings.find(x => x.id === id);
-  if (!f) return;
-  f.status = "Closed";
-  save();
-  syncDoc("findings", f);
-  logAudit("CLOSE_FINDING", "Findings", id);
-  renderAll();
-};
-window.toggleUser = (id) => {
-  const u = state.users.find(x => x.id === id);
-  if (!u) return;
-  u.active = !u.active;
-  save();
-  syncDoc("users", u);
-  logAudit("USER_TOGGLE", "Users", `${u.email} -> ${u.active}`);
-  renderAll();
-};
-
-document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => {
-  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-  btn.classList.add("active");
-  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-  document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
-  document.getElementById("sidebar").classList.remove("open");
-}));
-
-document.getElementById("menuToggle").onclick = () => {
-  if (window.innerWidth <= 860) document.getElementById("sidebar").classList.toggle("open");
-  else document.getElementById("sidebar").classList.toggle("collapsed");
-};
-
-document.getElementById("themeBtn").onclick = () => {
-  const html = document.documentElement;
-  html.dataset.theme = html.dataset.theme === "dark" ? "light" : "dark";
-};
-
-document.getElementById("langBtn").onclick = () => {
-  const html = document.documentElement;
-  const isAr = html.lang === "ar";
-  html.lang = isAr ? "en" : "ar";
-  html.dir = isAr ? "ltr" : "rtl";
-};
-
-document.getElementById("inspectionForm").onsubmit = (e) => {
-  e.preventDefault();
-  const item = {
-    id: "INS-" + Math.floor(100 + Math.random() * 900),
-    type: inspType.value, dept: inspDept.value, auditor: inspAuditor.value,
-    score: Number(inspScore.value), date: new Date().toISOString().slice(0, 10), notes: inspNotes.value
-  };
-  state.inspections.unshift(item);
-  save();
-  syncDoc("inspections", item);
-  logAudit("CREATE", "Inspections", item.id);
-  e.target.reset();
-  renderAll();
-};
-
-document.getElementById("findingForm").onsubmit = (e) => {
-  e.preventDefault();
-  const item = {
-    id: "FND-" + Math.floor(100 + Math.random() * 900),
-    title: findTitle.value, dept: findDept.value, severity: findSeverity.value,
-    owner: findOwner.value, due: findDue.value, status: "Open", root: findRoot.value, action: findAction.value
-  };
-  state.findings.unshift(item);
-  save();
-  syncDoc("findings", item);
-  logAudit("CREATE", "Findings", item.id);
-  e.target.reset();
-  renderAll();
-};
-
-document.getElementById("receivingForm").onsubmit = (e) => {
-  e.preventDefault();
-  const item = {
-    id: "RCV-" + Date.now().toString().slice(-4),
-    product: recvProduct.value, batch: recvBatch.value, supplier: recvSupplier.value,
-    dept: recvDept.value, qty: Number(recvQty.value), expiry: recvExpiry.value, status: "Accepted"
-  };
-  state.receiving.push(item);
-  save();
-  syncDoc("receiving", item);
-  logAudit("RECEIVE_BATCH", "Receiving", `${item.product} (${item.batch})`);
-  e.target.reset();
-  renderAll();
-};
-
-document.getElementById("userForm").onsubmit = (e) => {
-  e.preventDefault();
-  const u = { id: "U-" + Date.now().toString().slice(-4), name: usrName.value, email: usrEmail.value, role: usrRole.value, dept: usrDept.value, active: true };
-  state.users.push(u);
-  save();
-  syncDoc("users", u);
-  logAudit("ADD_USER", "Users", u.email);
-  e.target.reset();
-  renderAll();
-};
-
-document.getElementById("saveFbBtn").onclick = () => {
-  try {
-    state.firebaseConfig = JSON.parse(fbConfigInput.value);
-    save();
-    initFirebase(state.firebaseConfig);
-    logAudit("UPDATE_FB", "Firebase", state.firebaseConfig.projectId || "Saved");
-    alert("تم حفظ وتفعيل إعدادات Firebase.");
-    renderAll();
-  } catch { alert("صيغة JSON غير صحيحة."); }
-};
-
-document.getElementById("syncNowBtn").onclick = pullFirebaseData;
-document.getElementById("fbLoginBtn").onclick = async () => {
-  if (!auth) return alert("احفظ إعدادات Firebase أولاً.");
-  try { await auth.signInWithEmailAndPassword(fbEmail.value, fbPass.value); }
-  catch (e) { alert(e.message); }
-};
-document.getElementById("fbLogoutBtn").onclick = async () => {
-  if (auth) await auth.signOut();
-};
-
-function archiveReport(type) {
-  const ref = `RPT-${Date.now().toString().slice(-6)}-${type}`;
-  state.archive.unshift({ ref, date: new Date().toLocaleString("en-GB", { timeZone: TZ }) });
-  logAudit("EXPORT_" + type, "Reports", ref);
-  renderAll();
-  return ref;
-}
-
-function downloadPdf() {
-  const ref = archiveReport("PDF");
-  const el = document.getElementById("reportArea");
-  html2pdf().set({
-    margin: 8,
-    filename: `${ref}.pdf`,
-    image: { type: "jpeg", quality: 0.96 },
-    html2canvas: { scale: 2, useCORS: true },
-    jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
-  }).from(el).save();
-}
-
-function downloadExcel() {
-  const ref = archiveReport("XLSX");
-  const wb = XLSX.utils.book_new();
-  const sheets = [
-    ["Executive Dashboard", [["Metric", "Value"], ["Inspections", state.inspections.length], ["Findings", state.findings.length], ["Batches", state.receiving.length]]],
-    ["Inspection Summary", state.inspections],
-    ["Findings Register", state.findings],
-    ["Department Analysis", state.inspections.map(i => ({ Dept: i.dept, Score: i.score }))],
-    ["Corrective Actions", state.findings.map(f => ({ ID: f.id, Root: f.root, Action: f.action, Status: f.status }))],
-    ["Overdue Findings", state.findings.filter(f => f.status !== "Closed")],
-    ["Monthly Trends", [{ Month: "2026-12", Inspections: state.inspections.length, Findings: state.findings.length }]],
-    ["Receiving Register", state.receiving],
-    ["Expiry Monitoring", state.receiving.map(r => ({ ...r, ...getExpiryMeta(r.expiry) }))],
-    ["Expired Quarantined", state.receiving.filter(r => r.status === "Quarantined" || getExpiryMeta(r.expiry).days < 0)]
-  ];
-  sheets.forEach(([name, data]) => {
-    const ws = Array.isArray(data[0]) ? XLSX.utils.aoa_to_sheet(data) : XLSX.utils.json_to_sheet(data.length ? data : [{}]);
-    XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 31));
-  });
-  XLSX.writeFile(wb, `${ref}.xlsx`);
-}
-
-["quickPdfBtn", "downloadPdfBtn"].forEach(id => document.getElementById(id).onclick = downloadPdf);
-["quickExcelBtn", "downloadXlsxBtn"].forEach(id => document.getElementById(id).onclick = downloadExcel);
-document.getElementById("globalSearch").oninput = renderAll;
-document.getElementById("repDeptFilter").oninput = renderAll;
-
-if (state.firebaseConfig) {
-  fbConfigInput.value = JSON.stringify(state.firebaseConfig, null, 2);
-  initFirebase(state.firebaseConfig);
-}
-renderAll();
+const AU=firebase.auth(),FS=firebase.firestore();FS.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+const W=p=>Promise.race([p,new Promise(r=>setTimeout(r,3000))]);
+const DB={doc:p=>({set:d=>W(FS.doc(p).set(d)),update:d=>W(FS.doc(p).update(d)),delete:()=>W(FS.doc(p).delete()),onSnapshot:(n,er)=>FS.doc(p).onSnapshot(x=>n({exists:x.exists,data:()=>x.data()}),er)}),collection:p=>({onSnapshot:(n,er)=>FS.collection(p).onSnapshot(x=>n({docs:x.docs.map(d=>({id:d.id,data:()=>d.data()}))}),er)})};
+let authMode='in';
+function authMain(){const up=authMode==='up';return '<main><div class="card"><h2>'+t(up?'su':'si')+'</h2>'+(up?'<label>'+t('nm')+'</label><input id="an" autocomplete="name">':'')+'<label>'+t('em')+'</label><input id="ae" type="email" dir="ltr" autocomplete="email"><label>'+t('pw')+'</label><input id="apw" type="password" dir="ltr" autocomplete="'+(up?'new-password':'current-password')+'"><div id="aerr" class="meta" style="color:var(--bad)"></div>'+(up?'':'<a href="#" onclick="resetPw();return false" style="font-size:14px">'+t('fp')+'</a>')+'<div class="row"><button class="btn" onclick="doAuth()">'+t(up?'su':'si')+'</button><button class="btn alt" style="margin-top:16px" onclick="authMode=authMode===\'up\'?\'in\':\'up\';R()">'+t(up?'si':'su')+'</button></div></div></main>'}
+function verMain(){return '<main><div class="card" style="text-align:center"><h2>'+e(ME?ME.email:'')+'</h2><p>'+t('ve')+'</p><div class="row"><button class="btn" onclick="location.reload()">'+t('rf')+'</button><button class="btn alt" style="margin-top:16px" onclick="AU.currentUser.sendEmailVerification().then(()=>toast(t(\'saved\')))">'+t('rs')+'</button></div></div></main>'}
+async function resetPw(){const em=document.getElementById('ae').value.trim(),er=document.getElementById('aerr');if(!em){er.textContent=t('em');return}try{await AU.sendPasswordResetEmail(em);toast(t('rsent'))}catch(x){er.textContent=x.message}}
+async function doAuth(){const em=document.getElementById('ae').value.trim(),pw=document.getElementById('apw').value,er=document.getElementById('aerr');er.textContent='';
+ try{if(authMode==='up'){const c=await AU.createUserWithEmailAndPassword(em,pw),n=document.getElementById('an').value.trim();if(n)await c.user.updateProfile({displayName:n});await c.user.sendEmailVerification()}else await AU.signInWithEmailAndPassword(em,pw)}catch(x){er.textContent=x.message}}
+async function pdf(){const bl=[...document.querySelectorAll('#rpt .blk')];if(!bl.length)return;toast(t('pgm'));const r=document.getElementById('rpt');r.classList.add('pm');
+ try{const doc=new jspdf.jsPDF('p','mm','a4'),W=210,H=297,M=10,w=W-2*M;let y=M;
+ for(const b of bl){const c=await html2canvas(b,{scale:1.6,backgroundColor:'#ffffff'}),h=c.height*w/c.width;
+  if(h<=H-2*M){if(y+h>H-M){doc.addPage();y=M}doc.addImage(c.toDataURL('image/jpeg',.85),'JPEG',M,y,w,h);y+=h+3}
+  else{const ph=Math.floor((H-2*M)*c.width/w);for(let o=0;o<c.height;o+=ph){const sl=document.createElement('canvas');sl.width=c.width;sl.height=Math.min(ph,c.height-o);sl.getContext('2d').drawImage(c,0,o,c.width,sl.height,0,0,c.width,sl.height);doc.addPage();doc.addImage(sl.toDataURL('image/jpeg',.85),'JPEG',M,M,w,sl.height*w/c.width)}y=H}}
+ if(doc.getNumberOfPages()>1&&y===M&&false)doc.deletePage(1);
+ doc.save('Quality_Report_'+(rm==='day'?rd:rmo)+'.pdf')}catch(x){toast('PDF: '+(x&&x.message||x))}r.classList.remove('pm')}
+AU.onAuthStateChanged(async u=>{if(!u){ME=null;gate='auth';return R()}
+ try{await u.reload();ME={id:u.uid,name:u.displayName||u.email,email:u.email};if(!u.emailVerified){gate='ver';return R()}
+ await u.getIdToken(true);ADM=(u.email||'').toLowerCase()===MANAGER_EMAIL.toLowerCase();
+ if(ADM)await DB.doc('approved/'+ME.id).set({name:ME.name,email:ME.email,role:'manager',ts:Date.now()}).catch(()=>{});
+ DB.doc('requests/'+ME.id).onSnapshot(x=>{reqSt=x.exists;calc()},()=>{});
+ DB.doc('approved/'+ME.id).onSnapshot(x=>{gotA=true;apSt=x.exists;calc()},()=>{gate='nov';R()});R()}catch(_){gate='nodb';R()}});
+R();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 </script>
 </body>
 </html>
