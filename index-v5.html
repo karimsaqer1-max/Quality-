@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quality Inspection v5 — Enterprise Hotel QMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    :root {
+      --navy: #091d3a;
+      --navy-2: #12335e;
+      --teal: #0d9488;
+      --teal-2: #14b8a6;
+      --teal-soft: #ccfbf1;
+      --bg: #eef2f6;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --green: #15803d;
+      --yellow: #c27803;
+      --red: #dc2626;
+      --darkred: #7f1d1d;
+      --shadow: 0 12px 32px rgba(9, 29, 58, 0.07);
+      --radius: 18px;
+    }
+    [data-theme="dark"] {
+      --bg: #050e1c;
+      --surface: #0e1c33;
+      --surface-2: #152947;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #22385b;
+      --shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Cairo", "Inter", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      transition: background .25s, color .25s;
+    }
+    .app { display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 278px;
+      background: linear-gradient(180deg, var(--navy) 0%, #0d2b54 62%, var(--navy-2) 100%);
+      color: #fff;
+      padding: 20px 14px;
+      display: flex; flex-direction: column; gap: 6px;
+      position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 45;
+      box-shadow: 4px 0 24px rgba(9, 29, 58, 0.18);
+    }
+    .sidebar.collapsed { width: 82px; }
+    .sidebar.collapsed .label, .sidebar.collapsed .side-footer { display: none; }
+    .brand {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 10px 18px; border-bottom: 1px solid rgba(255,255,255,.12); margin-bottom: 10px;
+    }
+    .brand-badge {
+      width: 44px; height: 44px; border-radius: 14px;
+      background: linear-gradient(135deg, var(--teal), var(--teal-2));
+      display: grid; place-items: center; font-weight: 800; font-size: 16px;
+      box-shadow: 0 6px 16px rgba(13, 148, 136, .45); flex-shrink: 0;
+    }
+    .nav-btn {
+      width: 100%; border: 0; background: transparent; color: #dbeafe;
+      padding: 11px 14px; border-radius: 12px; cursor: pointer;
+      display: flex; align-items: center; gap: 12px; font-family: inherit; font-size: 14px; font-weight: 600;
+      text-align: start; transition: all .2s ease;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,.08); color: #fff; }
+    .nav-btn.active {
+      background: linear-gradient(90deg, rgba(13,148,136,.96), rgba(20,184,166,.8));
+      color: #fff; box-shadow: 0 6px 16px rgba(13, 148, 136, .35);
+    }
+    .side-footer {
+      margin-top: auto; padding: 12px; border-radius: 14px;
+      background: rgba(255,255,255,.07); font-size: 12px; color: #cbd5e1;
+    }
+
+    /* Main & Topbar */
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; padding-bottom: 76px; }
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 12px 22px; display: flex; flex-wrap: wrap; gap: 12px;
+      align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 30;
+    }
+    .search-box {
+      flex: 1; min-width: 210px; max-width: 440px;
+      padding: 10px 16px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-family: inherit; font-size: 13px;
+    }
+    .search-box:focus { outline: 2px solid var(--teal); border-color: transparent; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      padding: 8px 13px; border-radius: 11px; cursor: pointer; font-family: inherit;
+      font-weight: 700; font-size: 13px; transition: all .18s ease;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+    .btn.primary { background: linear-gradient(135deg, var(--teal), var(--teal-2)); color: #fff; border: 0; }
+    .btn.navy { background: linear-gradient(135deg, var(--navy), var(--navy-2)); color: #fff; border: 0; }
+    .btn.warn { background: var(--yellow); color: #fff; border: 0; }
+    .btn.danger { background: var(--red); color: #fff; border: 0; }
+
+    /* Content */
+    .content { padding: 22px; max-width: 1480px; width: 100%; margin: 0 auto; }
+    .hero {
+      background: linear-gradient(135deg, var(--navy) 0%, #103b6e 56%, var(--teal) 100%);
+      color: #fff; border-radius: 22px; padding: 22px 26px; margin-bottom: 18px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+      box-shadow: 0 14px 36px rgba(9, 29, 58, 0.22);
+    }
+    .hero h2 { margin: 0 0 6px; font-size: 22px; font-weight: 800; }
+    .hero p { margin: 0; opacity: .92; font-size: 13px; }
+    .refs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .hero .chip { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.22); color: #fff; }
+
+    /* Quick Action Strip */
+    .quick-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 18px;
+    }
+    .quick-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px 14px; cursor: pointer; display: flex; align-items: center; gap: 10px;
+      font-weight: 700; font-size: 13px; transition: all .18s ease; box-shadow: var(--shadow);
+    }
+    .quick-card:hover { border-color: var(--teal); transform: translateY(-2px); }
+
+    /* Filter Bar */
+    .filter-bar {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 12px 16px; margin-bottom: 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    }
+    .filter-bar select, .filter-bar input { width: auto; min-width: 165px; padding: 8px 11px; }
+
+    /* KPIs */
+    .grid-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 14px;
+    }
+    .kpi-icon { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; font-size: 21px; flex-shrink: 0; }
+    .ic-teal { background: #ccfbf1; color: #0f766e; }
+    .ic-navy { background: #dbeafe; color: #1e3a8a; }
+    .ic-yellow { background: #fef3c7; color: #b45309; }
+    .ic-red { background: #fee2e2; color: #b91c1c; }
+    .ic-green { background: #dcfce7; color: #15803d; }
+    .kpi-val { font-size: 24px; font-weight: 800; line-height: 1.1; }
+    .kpi-lbl { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px; box-shadow: var(--shadow); margin-bottom: 18px;
+    }
+    .card h3 { margin: 0 0 14px; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .chart-box { position: relative; height: 230px; width: 100%; }
+
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 12px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 700; }
+    input, select, textarea {
+      width: 100%; padding: 9px 11px; border-radius: 11px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-family: inherit; font-size: 13px;
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--teal); border-color: transparent; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 11px 10px; border-bottom: 1px solid var(--border); text-align: start; vertical-align: middle; }
+    th { background: var(--surface-2); font-weight: 800; color: var(--muted); font-size: 12px; }
+    tbody tr:hover { background: var(--surface-2); }
+    .table-wrap { overflow-x: auto; }
+
+    /* Checklist */
+    .checklist-item {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); margin-bottom: 8px;
+    }
+    .checklist-item .cl-text { flex: 1; min-width: 220px; font-size: 13px; font-weight: 600; }
+    .checklist-item .cl-ref { font-size: 11px; color: var(--teal); font-weight: 700; }
+    .checklist-item select { width: 120px; }
+
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff; display: inline-block; }
+    .b-green { background: var(--green); }
+    .b-yellow { background: var(--yellow); }
+    .b-red { background: var(--red); }
+    .b-darkred { background: var(--darkred); }
+    .b-gray { background: #475569; }
+    .b-navy { background: var(--navy); }
+    .chip { font-size: 11px; padding: 5px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); font-weight: 700; }
+    .tab { display: none; animation: fadeIn .22s ease; }
+    .tab.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Bottom Mobile Nav */
+    .mobile-nav {
+      display: none; position: fixed; bottom: 0; inset-inline: 0; z-index: 40;
+      background: var(--surface); border-top: 1px solid var(--border);
+      padding: 6px 8px; justify-content: space-around; box-shadow: 0 -6px 20px rgba(0,0,0,.08);
+    }
+    .mobile-nav button {
+      border: 0; background: transparent; color: var(--muted); font-family: inherit;
+      font-size: 11px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+    }
+    .mobile-nav button.active { color: var(--teal); }
+
+    /* Drawer & Toast */
+    .drawer {
+      position: fixed; top: 64px; inset-inline-end: 20px; width: 340px; max-width: calc(100vw - 32px);
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      box-shadow: 0 18px 40px rgba(0,0,0,.22); padding: 14px; z-index: 80; display: none;
+    }
+    .drawer.open { display: block; }
+    .toast {
+      position: fixed; bottom: 80px; left: 20px; background: var(--navy); color: #fff;
+      padding: 12px 18px; border-radius: 12px; font-size: 13px; font-weight: 700;
+      box-shadow: 0 10px 26px rgba(0,0,0,.28); z-index: 90; display: none;
+    }
+    .toast.show { display: block; }
+
+    @media (max-width: 880px) {
+      .sidebar { position: fixed; right: 0; transform: translateX(100%); transition: transform .25s; }
+      html[dir="ltr"] .sidebar { right: auto; left: 0; transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .content { padding: 14px; }
+      .mobile-nav { display: flex; }
+      .toast { bottom: 72px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-badge">QI</div>
+      <div class="label">
+        <div style="font-weight:800;font-size:15px">Quality Inspection v5</div>
+        <div style="font-size:11px;opacity:.78">Enterprise Hotel QMS</div>
+      </div>
+    </div>
+    <button class="nav-btn active" data-tab="dashboard">📊 <span class="label" data-i18n="nav_dash">لوحة التحكم التنفيذية</span></button>
+    <button class="nav-btn" data-tab="inspections">🛡️ <span class="label" data-i18n="nav_insp">الفحوصات و Checklists</span></button>
+    <button class="nav-btn" data-tab="findings">⚠️ <span class="label" data-i18n="nav_find">المخالفات و CAPA</span></button>
+    <button class="nav-btn" data-tab="receiving">📦 <span class="label" data-i18n="nav_recv">الاستلام والصلاحية FEFO</span></button>
+    <button class="nav-btn" data-tab="sustainability">🌱 <span class="label" data-i18n="nav_sust">الاستدامة والتراخيص</span></button>
+    <button class="nav-btn" data-tab="users">👥 <span class="label" data-i18n="nav_users">المستخدمون والصلاحيات</span></button>
+    <button class="nav-btn" data-tab="reports">📄 <span class="label" data-i18n="nav_rep">التقارير (PDF / Excel)</span></button>
+    <button class="nav-btn" data-tab="audit">🧾 <span class="label" data-i18n="nav_audit">سجل التدقيق</span></button>
+    <button class="nav-btn" data-tab="firebase">🔥 <span class="label" data-i18n="nav_fb">حالة Firebase والأمان</span></button>
+    <div class="side-footer">
+      <div><strong>المشروع:</strong> quality-audit-68621</div>
+      <div style="margin-top:4px;opacity:.8">Timezone: Africa/Cairo</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div style="display:flex;gap:10px;align-items:center;flex:1">
+        <button class="btn" id="menuToggle">☰</button>
+        <input class="search-box" id="globalSearch" placeholder="بحث شامل: رقم مخالفة، منتج، تشغيلة، مورد، قسم..." />
+      </div>
+      <div class="actions">
+        <span class="chip" id="fbStatus">🔥 quality-audit-68621</span>
+        <button class="btn" id="notifBtn">🔔 <span id="notifCount">0</span></button>
+        <button class="btn" id="langBtn">EN / AR</button>
+        <button class="btn" id="themeBtn">🌙</button>
+        <button class="btn primary" id="quickPdfBtn">⬇ PDF</button>
+        <button class="btn navy" id="quickExcelBtn">📊 Excel</button>
+      </div>
+    </header>
+
+    <div class="drawer" id="notifDrawer">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <strong>مركز الإشعارات</strong>
+        <button class="btn" id="clearNotifBtn" style="padding:4px 9px;font-size:11px">تعليم كمقروء</button>
+      </div>
+      <div id="notifList" style="max-height:260px;overflow-y:auto;font-size:12px"></div>
+    </div>
+
+    <main class="content" id="reportArea">
+      <!-- DASHBOARD -->
+      <section class="tab active" id="tab-dashboard">
+        <div class="hero">
+          <div>
+            <h2 data-i18n="hero_title">لوحة قيادة الجودة وسلامة الغذاء والاستدامة</h2>
+            <p data-i18n="hero_sub">واجهة تشغيلية سريعة للفنادق والمنتجعات: قوائم فحص مرجعية، قياسات فنية، تتبع FEFO، ومخالفات CAPA.</p>
+          </div>
+          <div class="refs">
+            <span class="chip">NFSA</span><span class="chip">ISO 22000</span><span class="chip">FDA / USDA / SFDA</span>
+            <span class="chip">Highfield / FTO / ABTA</span><span class="chip">EOS</span><span class="chip">E-CRISTAL / Preverisk</span>
+            <span class="chip">Green Star / Travelife</span>
+          </div>
+        </div>
+
+        <div class="quick-strip">
+          <div class="quick-card" onclick="goTab('inspections')">🛡️ <span>بدء فحص جديد</span></div>
+          <div class="quick-card" onclick="goTab('findings')">⚠️ <span>تسجيل مخالفة CAPA</span></div>
+          <div class="quick-card" onclick="goTab('receiving')">📦 <span>استلام تشغيلة FEFO</span></div>
+          <div class="quick-card" onclick="goTab('reports')">📄 <span>تقرير تنفيذي PDF/Excel</span></div>
+        </div>
+
+        <div class="filter-bar">
+          <strong style="font-size:13px">تصفية سريعة:</strong>
+          <select id="dashDeptFilter"><option value="">كل الأقسام</option></select>
+          <select id="dashExpiryFilter">
+            <option value="">كل حالات الصلاحية</option>
+            <option value="EXPIRED">منتهي (Expired)</option>
+            <option value="RED (0-7d)">عاجل (0-7 أيام)</option>
+            <option value="YELLOW (8-30d)">قريب (8-30 يوم)</option>
+            <option value="GREEN (>30d)">آمن (&gt;30 يوم)</option>
+          </select>
+          <button class="btn" id="resetFiltersBtn">إعادة ضبط</button>
+        </div>
+
+        <div class="grid-kpis" id="kpiGrid"></div>
+        <div class="charts-grid">
+          <div class="card"><h3>📈 توزيع حالات الصلاحية (FEFO)</h3><div class="chart-box"><canvas id="expiryChart"></canvas></div></div>
+          <div class="card"><h3>🏨 نسبة الامتثال حسب القسم</h3><div class="chart-box"><canvas id="deptChart"></canvas></div></div>
+        </div>
+        <div class="card">
+          <h3>⏱️ مراقبة الصلاحية الفورية (FEFO — الأقرب انتهاءً أولاً)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>المنتج</th><th>التشغيلة</th><th>المورد</th><th>القسم</th><th>الصلاحية</th><th>المتبقي</th><th>الحالة</th><th>إجراء سريع</th></tr></thead>
+              <tbody id="expiryTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- INSPECTIONS -->
+      <section class="tab" id="tab-inspections">
+        <div class="card">
+          <h3>🛡️ تسجيل فحص مرجعي جديد (Checklist + قياسات فنية)</h3>
+          <form id="inspectionForm">
+            <div class="row">
+              <div><label>نوع الفحص</label>
+                <select id="inspType">
+                  <option value="Food Safety Inspection">Food Safety Inspection (NFSA/ISO 22000)</option>
+                  <option value="Pool Check">Pool Check (E-CRISTAL/Preverisk)</option>
+                  <option value="Aqua Check">Aqua Check (E-CRISTAL/Preverisk)</option>
+                  <option value="Legionella Check">Legionella Check (Preverisk/FTO)</option>
+                  <option value="Fire Safety Inspection">Fire Safety Inspection (FTO/ABTA)</option>
+                  <option value="Room Inspection">Room Inspection (Quality/EOS)</option>
+                  <option value="POSI Check">POSI Check (Safety)</option>
+                  <option value="Irrigation Check">Irrigation Check (Green Star/Travelife)</option>
+                  <option value="Pest Control Inspection">Pest Control Inspection (NFSA/EOS)</option>
+                  <option value="General Quality Inspection">General Quality Inspection</option>
+                </select>
+              </div>
+              <div><label>القسم</label><input id="inspDept" value="Main Kitchen" required /></div>
+              <div><label>المفتش</label><input id="inspAuditor" value="Quality Inspector" required /></div>
+              <div><label>نسبة الامتثال المحسوبة %</label><input id="inspScore" type="number" readonly value="100" /></div>
+            </div>
+            <div id="dynamicMeasurements" class="row"></div>
+            <div style="margin:12px 0">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                <label style="margin:0">بنود الفحص (Pass / Fail / N/A)</label>
+                <button type="button" class="btn" id="passAllBtn" style="padding:5px 10px;font-size:12px">تحديد الكل Pass</button>
+              </div>
+              <div id="dynamicChecklist"></div>
+            </div>
+            <div class="row">
+              <div><label>ملاحظات / روابط صور الأدلة</label><input id="inspNotes" placeholder="ملاحظات ميدانية أو رابط صورة" /></div>
+            </div>
+            <button class="btn primary" type="submit">حفظ الفحص واعتماد النتيجة</button>
+          </form>
+        </div>
+        <div class="card">
+          <h3>سجل الفحوصات</h3>
+          <div class="table-wrap"><table><thead><tr><th>ID</th><th>النوع</th><th>القسم</th><th>المفتش</th><th>القياسات</th><th>الامتثال</th><th>التاريخ</th></tr></thead><tbody id="inspTableBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- FINDINGS -->
+      <section class="tab" id="tab-findings">
+        <div class="card">
+          <h3>⚠️ تسجيل مخالفة وإجراء تصحيحي (CAPA + صور قبل/بعد)</h3>
+          <form id="findingForm">
+            <div class="row">
+              <div><label>عنوان المخالفة</label><input id="findTitle" required /></div>
+              <div><label>القسم</label><input id="findDept" value="Stewarding" required /></div>
+              <div><label>الخطورة</label><select id="findSeverity"><option>Critical</option><option>Major</option><option>Minor</option></select></div>
+              <div><label>المسؤول</label><input id="findOwner" value="Dept Head" required /></div>
+              <div><label>تاريخ الإغلاق المستهدف</label><input id="findDue" type="date" required /></div>
+            </div>
+            <div class="row">
+              <div><label>السبب الجذري (Root Cause)</label><input id="findRoot" /></div>
+              <div><label>الإجراء التصحيحي (Corrective Action)</label><input id="findAction" /></div>
+              <div><label>رابط صورة قبل</label><input id="findBeforeImg" placeholder="https://..." /></div>
+              <div><label>رابط صورة بعد</label><input id="findAfterImg" placeholder="https://..." /></div>
+            </div>
+            <button class="btn primary" type="submit">إضافة المخالفة</button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="table-wrap"><table><thead><tr><th>ID</th><th>العنوان</th><th>القسم</th><th>الخطورة</th><th>المسؤول</th><th>الاستحقاق</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="findTableBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- RECEIVING -->
+      <section class="tab" id="tab-receiving">
+        <div class="card">
+          <h3>📦 تسجيل استلام تشغيلة جديدة (حرارة + سبب استثناء الصلاحية + FEFO)</h3>
+          <form id="receivingForm">
+            <div class="row">
+              <div><label>اسم المنتج</label><input id="recvProduct" required /></div>
+              <div><label>رقم التشغيلة (Batch)</label><input id="recvBatch" required /></div>
+              <div><label>المورد</label><input id="recvSupplier" required /></div>
+              <div><label>القسم / المخزن</label><input id="recvDept" value="Central Store" required /></div>
+              <div><label>الكمية</label><input id="recvQty" type="number" step="0.1" value="10" required /></div>
+              <div><label>حرارة الاستلام (°C)</label><input id="recvTemp" type="number" step="0.1" placeholder="مثال: 2.5" /></div>
+              <div><label>تاريخ الانتهاء</label><input id="recvExpiry" type="date" required /></div>
+              <div><label>ملاحظة / سبب غياب صلاحية إن وجد</label><input id="recvReason" placeholder="اختياري" /></div>
+            </div>
+            <button class="btn primary" type="submit">حفظ التشغيلة</button>
+          </form>
+        </div>
+        <div class="card">
+          <h3>سجل الاستلام والتعامل مع التشغيلات (حجر / رفض / إعدام)</h3>
+          <div class="table-wrap"><table><thead><tr><th>المنتج</th><th>التشغيلة</th><th>المورد</th><th>الحرارة</th><th>الكمية</th><th>الانتهاء</th><th>المتبقي</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="recvTableBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- SUSTAINABILITY -->
+      <section class="tab" id="tab-sustainability">
+        <div class="card">
+          <h3>🌱 الاستدامة والطاقة والمياه وتجديد التراخيص</h3>
+          <form id="sustForm">
+            <div class="row">
+              <div><label>النوع</label>
+                <select id="sustType">
+                  <option>شهادة / ترخيص (License)</option>
+                  <option>مكافحة آفات (Pest Contract)</option>
+                  <option>تدريب سلامة غذاء (Highfield)</option>
+                  <option>طاقة / مياه / مخلفات (Green Star)</option>
+                </select>
+              </div>
+              <div><label>العنوان / الجهة</label><input id="sustTitle" required /></div>
+              <div><label>رقم المرجع / الشهادة</label><input id="sustRef" /></div>
+              <div><label>تاريخ التجديد / الانتهاء</label><input id="sustExpiry" type="date" required /></div>
+            </div>
+            <button class="btn primary" type="submit">حفظ السجل</button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="table-wrap"><table><thead><tr><th>النوع</th><th>العنوان</th><th>المرجع</th><th>التجديد / الانتهاء</th><th>الحالة</th></tr></thead><tbody id="sustTableBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- USERS -->
+      <section class="tab" id="tab-users">
+        <div class="card">
+          <h3>👥 إضافة مستخدم / مفتش جديد (RBAC)</h3>
+          <form id="userForm">
+            <div class="row">
+              <div><label>الاسم</label><input id="usrName" required /></div>
+              <div><label>البريد الإلكتروني</label><input id="usrEmail" type="email" required /></div>
+              <div><label>الدور (RBAC)</label>
+                <select id="usrRole">
+                  <option>SUPER_ADMIN</option><option>QUALITY_MANAGER</option><option>INSPECTOR</option>
+                  <option>DEPARTMENT_HEAD</option><option>VIEWER</option>
+                </select>
+              </div>
+              <div><label>القسم</label><input id="usrDept" value="All" required /></div>
+            </div>
+            <button class="btn primary" type="submit">إضافة المستخدم</button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="table-wrap"><table><thead><tr><th>الاسم</th><th>البريد</th><th>الدور</th><th>القسم</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="usersTableBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- REPORTS -->
+      <section class="tab" id="tab-reports">
+        <div class="card">
+          <h3>📄 مركز التقارير التنفيذية (اعتماد + PDF + Excel)</h3>
+          <div class="row">
+            <div><label>تصفية بالقسم</label><input id="repDeptFilter" placeholder="الكل أو اسم القسم" /></div>
+            <div><label>اسم الفندق / المرجع</label><input id="repHotel" value="Grand Hotel Quality Assurance" /></div>
+            <div><label>حالة التقرير</label><select id="repStatus"><option>Draft</option><option>Reviewed</option><option>Approved</option></select></div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn primary" id="downloadPdfBtn">⬇ تحميل تقرير PDF مباشر</button>
+            <button class="btn navy" id="downloadXlsxBtn">📊 تحميل مصنف Excel (.xlsx — 11 ورقة)</button>
+          </div>
+          <div id="reportArchive" style="margin-top:16px;font-size:13px;color:var(--muted)"></div>
+        </div>
+      </section>
+
+      <!-- AUDIT -->
+      <section class="tab" id="tab-audit">
+        <div class="card">
+          <h3>🧾 سجل التدقيق والنشاط (Audit Trail)</h3>
+          <div class="table-wrap"><table><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>الوحدة</th><th>التفاصيل</th></tr></thead><tbody id="auditTableBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- FIREBASE -->
+      <section class="tab" id="tab-firebase">
+        <div class="card">
+          <h3>🔥 ربط مشروع Firebase (quality-audit-68621)</h3>
+          <p style="color:var(--muted);font-size:13px">الإعدادات محقونة مسبقاً داخل الملف وتعمل بدمج آمن (<code>merge: true</code>). سجّل دخولك لبدء المزامنة السحابية.</p>
+          <div class="row">
+            <div><label>البريد الإلكتروني</label><input id="fbEmail" type="email" placeholder="admin@hotel.com" /></div>
+            <div><label>كلمة المرور</label><input id="fbPass" type="password" placeholder="••••••••" /></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn primary" id="fbLoginBtn">تسجيل الدخول</button>
+            <button class="btn navy" id="syncNowBtn">مزامنة الآن</button>
+            <button class="btn" id="fbLogoutBtn">تسجيل الخروج</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<nav class="mobile-nav" id="mobileNav">
+  <button class="active" data-tab="dashboard">📊<span>الرئيسية</span></button>
+  <button data-tab="inspections">🛡️<span>فحص</span></button>
+  <button data-tab="findings">⚠️<span>مخالفات</span></button>
+  <button data-tab="receiving">📦<span>استلام</span></button>
+  <button data-tab="reports">📄<span>تقارير</span></button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const TZ = "Africa/Cairo";
+const STORAGE_KEY = "qi_enterprise_v5";
+const DEFAULT_FB_CONFIG = {
+  apiKey: "AIzaSyAgfES_IKFeJ-s9fnjd-pC_ZRAUkqspf9o",
+  authDomain: "quality-audit-68621.firebaseapp.com",
+  projectId: "quality-audit-68621",
+  storageBucket: "quality-audit-68621.firebasestorage.app",
+  messagingSenderId: "192691111544",
+  appId: "1:192691111544:web:31ab0041f5f2d20aaf4f8d"
+};
+
+const CHECKLISTS = {
+  "Food Safety Inspection": [
+    { text: "استلام المواد الغذائية ضمن درجات الحرارة الآمنة وبدون علامات تلف", ref: "NFSA / ISO 22000" },
+    { text: "ترتيب التخزين الرأسي بالثلاجة (جاهز أعلى / نيئ أسفل) وتغطية المنتجات", ref: "NFSA / FDA" },
+    { text: "الالتزام بنطاق التبريد السريع والتجميد وفك التجميد الآمن", ref: "EOS / SFDA" },
+    { text: "توفير تواريخ التحضير والصلاحية والفصل لمسببات الحساسية", ref: "ISO 22000 / USDA" }
+  ],
+  "Pool Check": [
+    { text: "نسبة الكلور الحر والـ pH ضمن الحدود القياسية", ref: "E-CRISTAL / Preverisk" },
+    { text: "وضوح ونقاء المياه وسجلات الغسيل العكسي للفلاتر", ref: "FTO / ABTA" }
+  ],
+  "Aqua Check": [
+    { text: "سلامة أسطح الألعاب المائية والمنقذين ومعدات الإنقاذ", ref: "Preverisk / FTO" },
+    { text: "سجلات الكلور ودرجة حرارة المياه اليومية", ref: "E-CRISTAL" }
+  ],
+  "Legionella Check": [
+    { text: "حرارة المياه الساخنة والباردة بالخزانات والصواعد ضمن الحدود الآمنة", ref: "Preverisk / FTO" },
+    { text: "تنظيف وتطهير رؤوس الدش وعدم وجود نقاط مياه راكدة", ref: "E-CRISTAL" }
+  ],
+  "Fire Safety Inspection": [
+    { text: "صلاحية طفايات الحريق وفحص الضغط الشهري", ref: "FTO / ABTA" },
+    { text: "خلو مخارج الطوارئ وعمل كواشف الدخان والإضاءة الاحتياطية", ref: "Safety Check" }
+  ],
+  "Room Inspection": [
+    { text: "نظافة الغرفة والحمامات والتعقيم القياسي", ref: "Quality / EOS" },
+    { text: "كفاءة التهوية وسلامة التجهيزات الكهربائية", ref: "Safety Check" }
+  ],
+  "POSI Check": [ { text: "سلامة الأسطح والمعدات ومناطق التشغيل الآمن", ref: "POSI Check" } ],
+  "Irrigation Check": [ { text: "مصدر المياه المعالجة ومطابقة التوقيت ومنع التلوث العكسي", ref: "Green Star / Travelife" } ],
+  "Pest Control Inspection": [
+    { text: "مطابقة خريطة المصائد وسلامة نقاط الرصد", ref: "NFSA / EOS" },
+    { text: "تسجيل نوع المبيد وتراخيص الشركة المنفذة", ref: "Sustainability / ISO 22000" }
+  ],
+  "General Quality Inspection": [ { text: "نظافة المنطقة والتزام العاملين بالزي والنظافة الشخصية", ref: "Quality / Highfield" } ]
+};
+
+const MEASURE_FIELDS = {
+  "Food Safety Inspection": [["chillerTemp", "حرارة الثلاجة °C"], ["freezerTemp", "حرارة الفريزر °C"]],
+  "Pool Check": [["chlorine", "الكلور الحر ppm"], ["ph", "pH"]],
+  "Aqua Check": [["chlorine", "الكلور الحر ppm"], ["waterTemp", "حرارة المياه °C"]],
+  "Legionella Check": [["hotWater", "المياه الساخنة °C"], ["coldWater", "المياه الباردة °C"]]
+};
+
+let db = null, auth = null, expiryChart = null, deptChart = null;
+const toast = (msg) => { const el = document.getElementById("toast"); el.textContent = msg; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2500); };
+
+const seedState = () => ({
+  unreadNotifs: 0,
+  notifHistory: [],
+  archive: [],
+  users: [{ id: "U-1", name: "Karim Saqer", email: "quality@hotel.com", role: "SUPER_ADMIN", dept: "All", active: true }],
+  inspections: [
+    { id: "INS-101", type: "Food Safety Inspection", dept: "Main Kitchen", auditor: "Quality Inspector", score: 100, date: "2026-12-20", measures: "Chiller: 2°C | Freezer: -18°C", notes: "NFSA & ISO 22000 verified" }
+  ],
+  findings: [
+    { id: "FND-201", title: "Label missing on prep tray", dept: "Pastry", severity: "Major", owner: "Pastry Chef", due: "2026-12-24", status: "Open", root: "Shift handover", action: "Relabel & train", beforeImg: "", afterImg: "" }
+  ],
+  receiving: [
+    { id: "RCV-1", product: "Salmon Fillet", batch: "B-901", supplier: "AquaFresh", dept: "Cold Room", qty: 18, temp: "1.5", expiry: "2026-12-30", status: "Accepted", reason: "" },
+    { id: "RCV-2", product: "Olive Oil", batch: "B-412", supplier: "MedSupply", dept: "Dry Store", qty: 40, temp: "20", expiry: "2027-04-15", status: "Accepted", reason: "" }
+  ],
+  sustainability: [{ id: "SUS-1", type: "مكافحة آفات (Pest Contract)", title: "Pest Control Annual Contract", ref: "PC-2026-09", expiry: "2027-03-01" }],
+  audit: [{ id: "AUD-1", time: new Date().toLocaleString("en-GB", { timeZone: TZ }), user: "System", action: "INIT", module: "App", details: "Upgraded to Quality Inspection v5" }]
+});
+
+let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || seedState();
+const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+async function syncDoc(col, docItem) {
+  if (!db || !auth?.currentUser) return;
+  try { await db.collection(col).doc(String(docItem.id)).set(docItem, { merge: true }); } catch (err) {}
+}
+
+async function pullFirebaseData() {
+  if (!db || !auth?.currentUser) return toast("سجّل دخولك أولاً للمزامنة مع Firebase");
+  for (const col of ["inspections", "findings", "receiving", "sustainability", "users", "audit"]) {
+    try {
+      const snap = await db.collection(col).limit(200).get();
+      if (!snap.empty) {
+        const map = new Map((state[col] || []).map(x => [String(x.id), x]));
+        snap.docs.forEach(d => map.set(d.id, { id: d.id, ...d.data() }));
+        state[col] = Array.from(map.values());
+      }
+    } catch (err) {}
+  }
+  save(); renderAll(); toast("تمت المزامنة بنجاح");
+}
+
+function initFirebase() {
+  if (!window.firebase) return;
+  if (!firebase.apps.length) firebase.initializeApp(DEFAULT_FB_CONFIG);
+  auth = firebase.auth(); db = firebase.firestore();
+  auth.onAuthStateChanged(async (user) => {
+    document.getElementById("fbStatus").textContent = user ? `🔥 ${user.email}` : "🔥 quality-audit-68621";
+    if (user) await pullFirebaseData();
+  });
+}
+
+function logAudit(action, module, details) {
+  const time = new Date().toLocaleString("en-GB", { timeZone: TZ });
+  const entry = { id: "AUD-" + Date.now(), time, user: auth?.currentUser?.email || state.users[0]?.name || "User", action, module, details };
+  state.audit.unshift(entry);
+  state.notifHistory.unshift({ id: entry.id, time, text: `${module}: ${details}` });
+  state.notifHistory = state.notifHistory.slice(0, 30);
+  state.unreadNotifs += 1;
+  save(); syncDoc("audit", entry);
+}
+
+function getTodayStr() { return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); }
+function getExpiryMeta(expiryISO) {
+  const toDayMs = (s) => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); };
+  const days = Math.round((toDayMs(expiryISO) - toDayMs(getTodayStr())) / 86400000);
+  if (days < 0) return { days, code: "EXPIRED", label: "EXPIRED", cls: "b-darkred" };
+  if (days <= 7) return { days, code: "RED (0-7d)", label: "RED (0-7d)", cls: "b-red" };
+  if (days <= 30) return { days, code: "YELLOW (8-30d)", label: "YELLOW (8-30d)", cls: "b-yellow" };
+  return { days, code: "GREEN (>30d)", label: "GREEN (>30d)", cls: "b-green" };
+}
+
+window.goTab = (tabName) => {
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+  document.querySelectorAll(".mobile-nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.id === "tab-" + tabName));
+  document.getElementById("sidebar").classList.remove("open");
+};
+
+function renderChecklistUI() {
+  const type = document.getElementById("inspType").value;
+  const fields = MEASURE_FIELDS[type] || [];
+  document.getElementById("dynamicMeasurements").innerHTML = fields.map(([id, lbl]) => `<div><label>${lbl}</label><input id="m_${id}" placeholder="${lbl}" /></div>`).join("");
+  const items = CHECKLISTS[type] || CHECKLISTS["General Quality Inspection"];
+  document.getElementById("dynamicChecklist").innerHTML = items.map((it, idx) => `
+    <div class="checklist-item">
+      <div class="cl-text">${idx + 1}. ${it.text} <div class="cl-ref">${it.ref}</div></div>
+      <select class="cl-sel" onchange="calcChecklistScore()"><option value="pass">Pass</option><option value="fail">Fail</option><option value="na">N/A</option></select>
+    </div>`).join("");
+  calcChecklistScore();
+}
+window.calcChecklistScore = () => {
+  const sels = Array.from(document.querySelectorAll(".cl-sel")).map(s => s.value);
+  const valid = sels.filter(v => v !== "na");
+  const passed = valid.filter(v => v === "pass").length;
+  document.getElementById("inspScore").value = valid.length ? Math.round((passed / valid.length) * 100) : 100;
+};
+
+function renderCharts(expStats, fInsp) {
+  if (typeof Chart === "undefined") return;
+  if (expiryChart) expiryChart.destroy();
+  expiryChart = new Chart(document.getElementById("expiryChart"), {
+    type: "doughnut",
+    data: { labels: ["أخضر (>30)", "أصفر (8-30)", "أحمر (0-7)", "منتهي"], datasets: [{ data: [expStats.green, expStats.yellow, expStats.red, expStats.expired], backgroundColor: ["#15803d", "#c27803", "#dc2626", "#7f1d1d"], borderWidth: 0 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
+  });
+  const deptMap = {};
+  fInsp.forEach(i => { (deptMap[i.dept] = deptMap[i.dept] || []).push(Number(i.score || 0)); });
+  const labels = Object.keys(deptMap);
+  const values = labels.map(k => +(deptMap[k].reduce((a, b) => a + b, 0) / deptMap[k].length).toFixed(1));
+  if (deptChart) deptChart.destroy();
+  deptChart = new Chart(document.getElementById("deptChart"), {
+    type: "bar",
+    data: { labels: labels.length ? labels : ["No Data"], datasets: [{ data: values.length ? values : [0], backgroundColor: "#0d9488", borderRadius: 8 }] },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } }
+  });
+}
+
+function renderAll() {
+  const q = (document.getElementById("globalSearch").value || "").toLowerCase().trim();
+  const deptRep = (document.getElementById("repDeptFilter").value || "").toLowerCase().trim();
+  const deptDash = (document.getElementById("dashDeptFilter").value || "").toLowerCase().trim();
+  const expFilter = document.getElementById("dashExpiryFilter").value;
+  const today = getTodayStr();
+
+  const allDepts = Array.from(new Set([...state.inspections.map(x => x.dept), ...state.findings.map(x => x.dept), ...state.receiving.map(x => x.dept)]));
+  const deptSel = document.getElementById("dashDeptFilter");
+  const curDept = deptSel.value;
+  deptSel.innerHTML = `<option value="">كل الأقسام</option>` + allDepts.map(d => `<option value="${d}">${d}</option>`).join("");
+  deptSel.value = curDept;
+
+  const matchDept = (d) => (!deptRep || d.toLowerCase().includes(deptRep)) && (!deptDash || d.toLowerCase().includes(deptDash));
+  const fInsp = state.inspections.filter(x => matchDept(x.dept) && (!q || JSON.stringify(x).toLowerCase().includes(q)));
+  const fFind = state.findings.filter(x => matchDept(x.dept) && (!q || JSON.stringify(x).toLowerCase().includes(q)));
+  const fRecv = state.receiving
+    .filter(x => matchDept(x.dept) && (!q || JSON.stringify(x).toLowerCase().includes(q)))
+    .filter(x => !expFilter || getExpiryMeta(x.expiry).code === expFilter)
+    .sort((a, b) => a.expiry.localeCompare(b.expiry));
+
+  const expStats = fRecv.reduce((acc, r) => {
+    const m = getExpiryMeta(r.expiry); acc.total++;
+    if (m.days < 0) acc.expired++; else if (m.days <= 7) acc.red++; else if (m.days <= 30) acc.yellow++; else acc.green++;
+    return acc;
+  }, { total: 0, green: 0, yellow: 0, red: 0, expired: 0 });
+
+  const avgScore = fInsp.length ? (fInsp.reduce((s, x) => s + Number(x.score || 0), 0) / fInsp.length).toFixed(1) : "0.0";
+  const overdueCount = fFind.filter(x => x.status !== "Closed" && x.due < today).length;
+  const openFind = fFind.filter(x => x.status !== "Closed").length;
+
+  document.getElementById("notifCount").textContent = state.unreadNotifs;
+  document.getElementById("notifList").innerHTML = (state.notifHistory || []).length
+    ? state.notifHistory.map(n => `<div style="padding:7px;border-bottom:1px solid var(--border)"><div>${n.text}</div><div style="color:var(--muted);font-size:10px">${n.time}</div></div>`).join("")
+    : `<div style="color:var(--muted);padding:8px">لا توجد إشعارات حديثة</div>`;
+
+  document.getElementById("kpiGrid").innerHTML = [
+    ["إجمالي الفحوصات", fInsp.length, "🛡️", "ic-navy"],
+    ["معدل الامتثال", `${avgScore}%`, "✅", "ic-teal"],
+    ["مخالفات مفتوحة", openFind, "⚠️", "ic-yellow"],
+    ["مخالفات متأخرة", overdueCount, "⏰", "ic-red"],
+    ["تشغيلات آمنة (>30)", expStats.green, "🟢", "ic-green"],
+    ["قريبة (8-30 يوم)", expStats.yellow, "🟡", "ic-yellow"],
+    ["عاجلة (0-7 أيام)", expStats.red, "🔴", "ic-red"],
+    ["منتهية الصلاحية", expStats.expired, "⛔", "ic-red"]
+  ].map(([l, v, ic, cls]) => `<div class="kpi-card"><div class="kpi-icon ${cls}">${ic}</div><div><div class="kpi-lbl">${l}</div><div class="kpi-val">${v}</div></div></div>`).join("");
+
+  document.getElementById("expiryTableBody").innerHTML = fRecv.map(r => {
+    const m = getExpiryMeta(r.expiry);
+    return `<tr><td><strong>${r.product}</strong></td><td>${r.batch}</td><td>${r.supplier}</td><td>${r.dept}</td><td>${r.expiry}</td><td>${m.days}d</td><td><span class="badge ${m.cls}">${m.label}</span></td><td><button class="btn" onclick="batchAction('${r.id}','Quarantined')">حجر</button></td></tr>`;
+  }).join("");
+
+  document.getElementById("recvTableBody").innerHTML = fRecv.map(r => {
+    const m = getExpiryMeta(r.expiry);
+    return `<tr><td><strong>${r.product}</strong></td><td>${r.batch}</td><td>${r.supplier}</td><td>${r.temp || "-"}°C</td><td>${r.qty}</td><td>${r.expiry}</td><td>${m.days}d</td><td><span class="badge ${r.status==='Accepted'?m.cls:'b-gray'}">${r.status}</span></td>
+    <td style="display:flex;gap:4px;flex-wrap:wrap"><button class="btn warn" onclick="batchAction('${r.id}','Quarantined')">حجر</button><button class="btn danger" onclick="batchAction('${r.id}','Rejected')">رفض</button><button class="btn" onclick="batchAction('${r.id}','Disposed')">إعدام</button></td></tr>`;
+  }).join("");
+
+  document.getElementById("inspTableBody").innerHTML = fInsp.map(x =>
+    `<tr><td>${x.id}</td><td>${x.type}</td><td>${x.dept}</td><td>${x.auditor}</td><td>${x.measures || "-"}</td><td><strong>${x.score}%</strong></td><td>${x.date}</td></tr>`
+  ).join("");
+
+  document.getElementById("findTableBody").innerHTML = fFind.map(x => {
+    const isOverdue = x.status !== "Closed" && x.due < today;
+    const stLabel = isOverdue ? "Overdue" : x.status;
+    const stCls = isOverdue ? "b-darkred" : x.status === "Closed" ? "b-green" : "b-yellow";
+    return `<tr><td>${x.id}</td><td>${x.title}</td><td>${x.dept}</td><td><span class="badge ${x.severity==='Critical'?'b-red':x.severity==='Major'?'b-yellow':'b-green'}">${x.severity}</span></td><td>${x.owner}</td><td>${x.due}</td><td><span class="badge ${stCls}">${stLabel}</span></td>
+    <td style="display:flex;gap:4px"><button class="btn primary" onclick="updateFindingStatus('${x.id}','Closed')">إغلاق</button><button class="btn" onclick="updateFindingStatus('${x.id}','Reopened')">إعادة فتح</button></td></tr>`;
+  }).join("");
+
+  document.getElementById("sustTableBody").innerHTML = (state.sustainability || []).map(s => {
+    const m = getExpiryMeta(s.expiry);
+    return `<tr><td>${s.type}</td><td><strong>${s.title}</strong></td><td>${s.ref || "-"}</td><td>${s.expiry}</td><td><span class="badge ${m.cls}">${m.days}d</span></td></tr>`;
+  }).join("");
+
+  document.getElementById("usersTableBody").innerHTML = state.users.map(u =>
+    `<tr><td><strong>${u.name}</strong></td><td>${u.email}</td><td><span class="badge b-navy">${u.role}</span></td><td>${u.dept}</td><td>${u.active ? "نشط" : "معطّل"}</td><td><button class="btn" onclick="toggleUser('${u.id}')">تبديل</button></td></tr>`
+  ).join("");
+
+  document.getElementById("auditTableBody").innerHTML = state.audit.map(a =>
+    `<tr><td>${a.time}</td><td>${a.user}</td><td>${a.action}</td><td>${a.module}</td><td>${a.details}</td></tr>`
+  ).join("");
+
+  document.getElementById("reportArchive").innerHTML = state.archive.length
+    ? "الأرشيف: " + state.archive.map(a => `<span class="chip">${a.ref} • ${a.status} (${a.date})</span>`).join(" ")
+    : "لا توجد تقارير مؤرشفة بعد.";
+
+  renderCharts(expStats, fInsp);
+}
+
+window.batchAction = (id, status) => { const r = state.receiving.find(x => x.id === id); if (!r) return; r.status = status; save(); syncDoc("receiving", r); logAudit("BATCH_" + status.toUpperCase(), "Receiving", `${r.product} (${r.batch})`); renderAll(); toast(`تم تحديث الحالة إلى: ${status}`); };
+window.updateFindingStatus = (id, status) => { const f = state.findings.find(x => x.id === id); if (!f) return; f.status = status; save(); syncDoc("findings", f); logAudit("FINDING_" + status.toUpperCase(), "Findings", id); renderAll(); toast(`تم تحديث المخالفة إلى: ${status}`); };
+window.toggleUser = (id) => { const u = state.users.find(x => x.id === id); if (!u) return; u.active = !u.active; save(); syncDoc("users", u); logAudit("USER_TOGGLE", "Users", `${u.email} -> ${u.active}`); renderAll(); toast("تم تحديث حالة المستخدم"); };
+
+document.getElementById("notifBtn").onclick = () => document.getElementById("notifDrawer").classList.toggle("open");
+document.getElementById("clearNotifBtn").onclick = () => { state.unreadNotifs = 0; save(); renderAll(); toast("تم تعليم الإشعارات كمقروءة"); };
+document.getElementById("passAllBtn").onclick = () => { document.querySelectorAll(".cl-sel").forEach(s => s.value = "pass"); calcChecklistScore(); toast("تم تحديد جميع البنود Pass"); };
+document.getElementById("resetFiltersBtn").onclick = () => { dashDeptFilter.value = ""; dashExpiryFilter.value = ""; repDeptFilter.value = ""; globalSearch.value = ""; renderAll(); };
+document.getElementById("inspType").onchange = renderChecklistUI;
+
+document.querySelectorAll(".nav-btn, .mobile-nav button").forEach(btn => btn.addEventListener("click", () => goTab(btn.dataset.tab)));
+document.getElementById("menuToggle").onclick = () => { if (window.innerWidth <= 880) document.getElementById("sidebar").classList.toggle("open"); else document.getElementById("sidebar").classList.toggle("collapsed"); };
+document.getElementById("themeBtn").onclick = () => { document.documentElement.dataset.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; };
+document.getElementById("langBtn").onclick = () => { const h = document.documentElement; const isAr = h.lang === "ar"; h.lang = isAr ? "en" : "ar"; h.dir = isAr ? "ltr" : "rtl"; };
+
+document.getElementById("inspectionForm").onsubmit = (e) => {
+  e.preventDefault(); const type = inspType.value;
+  const mParts = (MEASURE_FIELDS[type] || []).map(([id, lbl]) => `${lbl}: ${document.getElementById("m_" + id)?.value || "-"}`);
+  const item = { id: "INS-" + Math.floor(100 + Math.random() * 900), type, dept: inspDept.value, auditor: inspAuditor.value, score: Number(inspScore.value), date: getTodayStr(), measures: mParts.join(" | "), notes: inspNotes.value };
+  state.inspections.unshift(item); save(); syncDoc("inspections", item); logAudit("CREATE", "Inspections", `${item.id} (${item.score}%)`);
+  e.target.reset(); renderChecklistUI(); renderAll(); toast("تم حفظ الفحص والنتيجة");
+};
+document.getElementById("findingForm").onsubmit = (e) => {
+  e.preventDefault();
+  const item = { id: "FND-" + Math.floor(100 + Math.random() * 900), title: findTitle.value, dept: findDept.value, severity: findSeverity.value, owner: findOwner.value, due: findDue.value, status: "Open", root: findRoot.value, action: findAction.value, beforeImg: findBeforeImg.value, afterImg: findAfterImg.value };
+  state.findings.unshift(item); save(); syncDoc("findings", item); logAudit("CREATE", "Findings", item.id); e.target.reset(); renderAll(); toast("تم تسجيل المخالفة");
+};
+document.getElementById("receivingForm").onsubmit = (e) => {
+  e.preventDefault();
+  const item = { id: "RCV-" + Date.now().toString().slice(-4), product: recvProduct.value, batch: recvBatch.value, supplier: recvSupplier.value, dept: recvDept.value, qty: Number(recvQty.value), temp: recvTemp.value, expiry: recvExpiry.value, status: "Accepted", reason: recvReason.value };
+  state.receiving.push(item); save(); syncDoc("receiving", item); logAudit("RECEIVE_BATCH", "Receiving", `${item.product} (${item.batch})`); e.target.reset(); renderAll(); toast("تم تسجيل التشغيلة");
+};
+document.getElementById("sustForm").onsubmit = (e) => {
+  e.preventDefault();
+  const s = { id: "SUS-" + Date.now().toString().slice(-4), type: sustType.value, title: sustTitle.value, ref: sustRef.value, expiry: sustExpiry.value };
+  state.sustainability = state.sustainability || []; state.sustainability.push(s); save(); syncDoc("sustainability", s); logAudit("ADD_SUST_RECORD", "Sustainability", s.title); e.target.reset(); renderAll(); toast("تم حفظ السجل");
+};
+document.getElementById("userForm").onsubmit = (e) => {
+  e.preventDefault();
+  const u = { id: "U-" + Date.now().toString().slice(-4), name: usrName.value, email: usrEmail.value, role: usrRole.value, dept: usrDept.value, active: true };
+  state.users.push(u); save(); syncDoc("users", u); logAudit("ADD_USER", "Users", u.email); e.target.reset(); renderAll(); toast("تمت إضافة المستخدم");
+};
+
+document.getElementById("syncNowBtn").onclick = pullFirebaseData;
+document.getElementById("fbLoginBtn").onclick = async () => { try { await auth.signInWithEmailAndPassword(fbEmail.value, fbPass.value); toast("تم تسجيل الدخول"); } catch (e) { alert(e.message); } };
+document.getElementById("fbLogoutBtn").onclick = async () => { if (auth) await auth.signOut(); toast("تم تسجيل الخروج"); };
+
+function archiveReport(type) { const ref = `RPT-${Date.now().toString().slice(-6)}-${type}`; state.archive.unshift({ ref, status: document.getElementById("repStatus").value, date: new Date().toLocaleString("en-GB", { timeZone: TZ }) }); logAudit("EXPORT_" + type, "Reports", ref); renderAll(); return ref; }
+function downloadPdf() { const ref = archiveReport("PDF"); html2pdf().set({ margin: 6, filename: `${ref}.pdf`, image: { type: "jpeg", quality: 0.96 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: "mm", format: "a4", orientation: "portrait" } }).from(document.getElementById("reportArea")).save(); toast("جاري تحميل PDF..."); }
+function downloadExcel() {
+  const ref = archiveReport("XLSX"); const wb = XLSX.utils.book_new();
+  const sheets = [
+    ["Executive Dashboard", [["Metric", "Value"], ["Inspections", state.inspections.length], ["Findings", state.findings.length], ["Batches", state.receiving.length]]],
+    ["Inspection Summary", state.inspections], ["Findings Register", state.findings],
+    ["Department Analysis", state.inspections.map(i => ({ Dept: i.dept, Score: i.score }))],
+    ["Corrective Actions", state.findings.map(f => ({ ID: f.id, Root: f.root, Action: f.action, Status: f.status }))],
+    ["Overdue Findings", state.findings.filter(f => f.status !== "Closed" && f.due < getTodayStr())],
+    ["Monthly Trends", [{ Month: "2026-12", Inspections: state.inspections.length, Findings: state.findings.length }]],
+    ["Receiving Register", state.receiving], ["Expiry Monitoring", state.receiving.map(r => ({ ...r, ...getExpiryMeta(r.expiry) }))],
+    ["Quarantine Reject Dispose", state.receiving.filter(r => r.status !== "Accepted" || getExpiryMeta(r.expiry).days < 0)],
+    ["Sustainability & Licenses", state.sustainability || []]
+  ];
+  sheets.forEach(([name, data]) => { const ws = Array.isArray(data[0]) ? XLSX.utils.aoa_to_sheet(data) : XLSX.utils.json_to_sheet(data.length ? data : [{}]); XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 31)); });
+  XLSX.writeFile(wb, `${ref}.xlsx`); toast("تم تحميل مصنف Excel (11 ورقة)");
+}
+
+["quickPdfBtn", "downloadPdfBtn"].forEach(id => document.getElementById(id).onclick = downloadPdf);
+["quickExcelBtn", "downloadXlsxBtn"].forEach(id => document.getElementById(id).onclick = downloadExcel);
+["globalSearch", "repDeptFilter", "dashDeptFilter", "dashExpiryFilter"].forEach(id => document.getElementById(id).oninput = document.getElementById(id).onchange = renderAll);
+
+initFirebase(); renderChecklistUI(); renderAll();
+</script>
+</body>
+</html>
